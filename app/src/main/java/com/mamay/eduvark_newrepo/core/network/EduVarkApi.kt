@@ -43,6 +43,7 @@ import com.mamay.eduvark_newrepo.data.remote.dto.VarkResponse
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
+import retrofit2.http.Tag
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -64,16 +65,22 @@ interface EduVarkApi {
     suspend fun login(@Body request: LoginRequest): LoginResponse
 
     @POST("auth/logout")
-    suspend fun logout(): Response<Unit>
+    suspend fun logout(@Tag session: SessionRequestTag): Response<Unit>
 
     @GET("auth/me")
-    suspend fun me(): MeResponse
+    suspend fun me(@Tag session: SessionRequestTag): MeResponse
 
     @POST("auth/change-password")
-    suspend fun changePassword(@Body request: ChangePasswordRequest): Response<Unit>
+    suspend fun changePassword(
+        @Body request: ChangePasswordRequest,
+        @Tag session: SessionRequestTag,
+    ): Response<Unit>
 
     @POST("auth/vark")
-    suspend fun selectVark(@Body request: VarkRequest): VarkResponse
+    suspend fun selectVark(
+        @Body request: VarkRequest,
+        @Tag session: SessionRequestTag,
+    ): VarkResponse
 
     @GET("topics")
     suspend fun listTopics(

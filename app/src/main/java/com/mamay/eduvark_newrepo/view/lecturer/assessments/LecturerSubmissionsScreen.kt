@@ -53,7 +53,6 @@ fun LecturerSubmissionsScreen(
     onBack: () -> Unit,
     onOpenSubmission: (String) -> Unit,
     modifier: Modifier = Modifier,
-    bottomBar: (@Composable () -> Unit)? = null,
     viewModel: LecturerSubmissionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -91,7 +90,6 @@ fun LecturerSubmissionsScreen(
         title = stringResource(R.string.lec_assess_submissions_title),
         onBack = onBack,
         modifier = modifier,
-        bottomBar = bottomBar,
     ) { padding ->
         val error = state.error
         when {

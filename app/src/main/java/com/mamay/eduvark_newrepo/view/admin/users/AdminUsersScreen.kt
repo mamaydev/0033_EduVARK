@@ -57,7 +57,6 @@ fun AdminUsersScreen(
     onOpenUser: (String) -> Unit,
     onCreateUser: () -> Unit,
     modifier: Modifier = Modifier,
-    bottomBar: (@Composable () -> Unit)? = null,
     viewModel: AdminUsersViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -93,7 +92,6 @@ fun AdminUsersScreen(
         title = stringResource(R.string.admin_users_title),
         onBack = onBack,
         modifier = modifier,
-        bottomBar = bottomBar,
     ) { padding ->
         EduPullToRefresh(
             isRefreshing = state.isRefreshing,
@@ -130,12 +128,7 @@ fun AdminUsersScreen(
                     val picked = AdminUsersFilters.firstOrNull {
                         filterLabel(it, allRolesLabel, allStatusLabel, filterFormat) == label
                     }
-                    if (picked != null) {
-                        if (picked.role != state.roleFilter) viewModel.setRoleFilter(picked.role)
-                        if (picked.status != state.statusFilter) {
-                            viewModel.setStatusFilter(picked.status)
-                        }
-                    }
+                    if (picked != null) viewModel.setFilters(picked.role, picked.status)
                 },
             )
 

@@ -61,7 +61,6 @@ fun LecturerCaseScreen(
     onOpenSubmissions: (String) -> Unit,
     modifier: Modifier = Modifier,
     onOpenMaterials: (String) -> Unit = {},
-    bottomBar: (@Composable () -> Unit)? = null,
     viewModel: LecturerCaseViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -101,7 +100,6 @@ fun LecturerCaseScreen(
         title = stringResource(R.string.lec_case_screen_title),
         onBack = onBack,
         modifier = modifier,
-        bottomBar = bottomBar,
     ) { padding ->
         val error = state.error
         when {

@@ -82,7 +82,6 @@ private data class PickedFile(
 fun LecturerMaterialsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    bottomBar: (@Composable () -> Unit)? = null,
     viewModel: LecturerMaterialsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -214,7 +213,6 @@ fun LecturerMaterialsScreen(
         },
         onBack = { if (formOpen) closeForm() else onBack() },
         modifier = modifier,
-        bottomBar = bottomBar,
     ) { padding ->
         val topic = state.topic
         val error = state.error

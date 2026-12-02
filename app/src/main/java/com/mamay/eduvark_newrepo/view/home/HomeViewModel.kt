@@ -20,8 +20,11 @@ import com.mamay.eduvark_newrepo.domain.usecase.ListAdminUsersUseCase
 import com.mamay.eduvark_newrepo.domain.usecase.LogoutUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,12 +40,12 @@ data class AdminSummary(
     val admins: Int,
 ) {
     companion object {
-        fun from(users: List<AdminUser>, fallbackTotal: Int): AdminSummary {
+        fun from(users: List<AdminUser>): AdminSummary {
             val students = users.count { it.role == UserRole.STUDENT }
             val lecturers = users.count { it.role == UserRole.LECTURER }
             val admins = users.count { it.role == UserRole.ADMIN }
             return AdminSummary(
-                total = maxOf(fallbackTotal, users.size),
+                total = users.size,
                 active = users.count { it.status == AdminAccountStatus.ACTIVE },
                 inactive = users.count { it.status == AdminAccountStatus.INACTIVE },
                 students = students,
@@ -122,11 +125,15 @@ class HomeViewModel @Inject constructor(
             }
             try {
                 val user = getMeUseCase()
+                currentCoroutineContext().ensureActive()
                 _state.update {
                     it.copy(user = user, isLoading = false, isRefreshing = false)
                 }
                 loadDashboardData(user)
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: AppFailure) {
+                currentCoroutineContext().ensureActive()
                 if (error is AppFailure.Api && error.statusCode == 401) {
                     _state.update {
                         it.copy(isLoading = false, isRefreshing = false, loggedOut = true)
@@ -149,6 +156,7 @@ class HomeViewModel @Inject constructor(
                     }
                 }
             } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
                 _state.update {
                     it.copy(
                         isLoading = false,
@@ -168,41 +176,52 @@ class HomeViewModel @Inject constructor(
      */
     private suspend fun loadDashboardData(user: UserProfile) = coroutineScope {
         if (user.role == UserRole.ADMIN) {
-            async {
-                runCatching {
-                    listAdminUsersUseCase(
-                        query = null,
-                        role = null,
-                        status = null,
-                        page = 1,
-                        pageSize = 100,
-                    )
-                }.onSuccess { page ->
-                    _state.update {
-                        it.copy(
-                            adminSummary = AdminSummary.from(page.items, page.total),
-                            adminUsers = page.items.take(4),
-                            topics = emptyList(),
-                        )
-                    }
-                }
-            }
+            loadAdminDashboard()
         } else {
             async {
-                runCatching { getTopicsUseCase() }.onSuccess { topics ->
-                    _state.update { it.copy(topics = topics) }
+                val result = runCatchingCancellable { getTopicsUseCase() }
+                if (result.isSuccess) {
+                    currentCoroutineContext().ensureActive()
+                    val topics = result.getOrThrow()
+                    _state.update { it.copy(topics = topics, casePreviews = emptyMap()) }
                     loadCasePreviews(user, topics)
                 }
             }
             if (user.role == UserRole.STUDENT) {
                 async {
-                    runCatching { getStudentDashboardUseCase() }.onSuccess { dashboard ->
-                        _state.update { it.copy(studentDashboard = dashboard) }
+                    val result = runCatchingCancellable { getStudentDashboardUseCase() }
+                    if (result.isSuccess) {
+                        currentCoroutineContext().ensureActive()
+                        _state.update { it.copy(studentDashboard = result.getOrThrow()) }
                     }
                 }
             }
         }
         Unit
+    }
+
+    private suspend fun loadAdminDashboard() {
+        val pageSize = 100
+        val firstPage = listAdminUsersUseCase(null, null, null, page = 1, pageSize = pageSize)
+        val users = firstPage.items.toMutableList()
+        var page = 1
+
+        while (users.size < firstPage.total) {
+            page += 1
+            val nextPage = listAdminUsersUseCase(null, null, null, page, pageSize)
+            if (nextPage.items.isEmpty() || nextPage.total != firstPage.total) {
+                throw AppFailure.Unknown
+            }
+            users.addAll(nextPage.items)
+        }
+        if (users.size != firstPage.total || users.distinctBy { it.id }.size != users.size) {
+            throw AppFailure.Unknown
+        }
+
+        currentCoroutineContext().ensureActive()
+        _state.update {
+            it.copy(adminSummary = AdminSummary.from(users), adminUsers = users.take(4), topics = emptyList())
+        }
     }
 
     /**
@@ -214,10 +233,14 @@ class HomeViewModel @Inject constructor(
         val published = topics.filter { it.status == TopicStatus.PUBLISHED }
             .sortedBy { it.sortOrder }
             .take(2)
-        published.map { topic ->
+        published.filter { it.caseAvailable != false }.map { topic ->
             async {
-                val preview = runCatching { getStudentCaseUseCase(topic.id) }.getOrNull()
-                preview?.let { _state.update { state -> state.copy(casePreviews = state.casePreviews + (topic.id to it)) } }
+                val preview = runCatchingCancellable { getStudentCaseUseCase(topic.id) }.getOrNull()
+                    ?: return@async
+                currentCoroutineContext().ensureActive()
+                _state.update { state ->
+                    state.copy(casePreviews = state.casePreviews + (topic.id to preview))
+                }
             }
         }
     }
@@ -227,11 +250,16 @@ class HomeViewModel @Inject constructor(
             _state.update { it.copy(refreshError = null) }
             try {
                 logoutUseCase()
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(loggedOut = true) }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: AppFailure) {
+                currentCoroutineContext().ensureActive()
                 // Keep the signed-in state when the revocation failed.
                 _state.update { it.copy(refreshError = error.message) }
             } catch (_: Exception) {
+                currentCoroutineContext().ensureActive()
                 _state.update {
                     it.copy(refreshError = "Terjadi kesalahan. Coba lagi.")
                 }
@@ -242,4 +270,17 @@ class HomeViewModel @Inject constructor(
     fun consumeLoggedOut() {
         _state.update { it.copy(loggedOut = false) }
     }
+}
+
+/**
+ * [runCatching] catches [CancellationException] too, which would let a cleared
+ * session publish a late dashboard result. Errors stay contained, cancellation
+ * always escapes to the ViewModel scope.
+ */
+private suspend fun <T> runCatchingCancellable(block: suspend () -> T): Result<T> = try {
+    Result.success(block())
+} catch (cancel: CancellationException) {
+    throw cancel
+} catch (error: Exception) {
+    Result.failure(error)
 }

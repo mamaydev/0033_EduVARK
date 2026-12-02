@@ -7,6 +7,7 @@ import com.mamay.eduvark_newrepo.data.remote.dto.CreateAdminUserRequest
 import com.mamay.eduvark_newrepo.data.remote.dto.EnrollmentStatusRequest
 import com.mamay.eduvark_newrepo.data.remote.dto.ResetPasswordRequest
 import com.mamay.eduvark_newrepo.data.remote.dto.UpdateAdminUserRequest
+import com.mamay.eduvark_newrepo.data.remote.toAppFailureOrNull
 import com.mamay.eduvark_newrepo.domain.error.AppFailure
 import com.mamay.eduvark_newrepo.domain.model.AdminAccountStatus
 import com.mamay.eduvark_newrepo.domain.model.AdminUser
@@ -17,11 +18,13 @@ import com.mamay.eduvark_newrepo.domain.model.UserRole
 import com.mamay.eduvark_newrepo.domain.repository.AdminRepository
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.serialization.json.Json
 
 @Singleton
 class AdminRepositoryImpl @Inject constructor(
     private val api: EduVarkApi,
     private val executor: ApiExecutor,
+    private val json: Json,
 ) : AdminRepository {
 
     override suspend fun listUsers(
@@ -92,11 +95,15 @@ class AdminRepositoryImpl @Inject constructor(
     }
 
     override suspend fun resetPassword(userId: String, temporaryPassword: String) {
-        executor.execute { api.resetAdminPassword(userId, ResetPasswordRequest(temporaryPassword)) }
+        val response = executor.execute {
+            api.resetAdminPassword(userId, ResetPasswordRequest(temporaryPassword))
+        }
+        response.toAppFailureOrNull(json)?.let { throw it }
     }
 
     override suspend fun deactivateUser(userId: String) {
-        executor.execute { api.deactivateAdminUser(userId) }
+        val response = executor.execute { api.deactivateAdminUser(userId) }
+        response.toAppFailureOrNull(json)?.let { throw it }
     }
 
     override suspend fun updateEnrollment(

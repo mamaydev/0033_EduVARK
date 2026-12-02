@@ -10,7 +10,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.mamay.eduvark_newrepo.core.datastore.SessionSnapshot
+import com.mamay.eduvark_newrepo.core.datastore.SessionStore
 import com.mamay.eduvark_newrepo.core.datastore.SettingsStore
 import com.mamay.eduvark_newrepo.core.network.EduVarkApi
 import com.mamay.eduvark_newrepo.view.navigation.EduVarkApp
@@ -28,6 +32,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var api: EduVarkApi
 
+    @Inject
+    lateinit var sessionStore: SessionStore
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyDebugServerOverride()
@@ -39,8 +46,14 @@ class MainActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         setContent {
+            // One DataStore read supplies role, password/VARK gates, and session
+            // identity. Loading is distinct from Ended so the login screen is
+            // never shown optimistically while the first read is still pending.
+            val session by sessionStore.session.collectAsStateWithLifecycle(
+                initialValue = SessionSnapshot.Loading,
+            )
             EduVarkTheme {
-                EduVarkApp()
+                EduVarkApp(session = session)
             }
         }
     }

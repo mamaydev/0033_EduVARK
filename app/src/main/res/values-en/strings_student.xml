@@ -70,6 +70,7 @@
     <string name="st_case_title_result">Assessment results</string>
     <string name="st_case_title_confirm">Submit answer</string>
     <string name="st_case_title_default">Case study</string>
+    <string name="st_case_title_topic">Topic details</string>
     <string name="st_case_topic_label">Topic %1$s • Kinesthetic</string>
     <string name="st_case_topic_default">Case study</string>
     <string name="st_case_not_available">The case study for this topic is not available yet.</string>
@@ -85,7 +86,7 @@
     <string name="st_case_submit">Submit final answer</string>
     <string name="st_case_answer_hint">1–10,000 characters • One submission only</string>
     <string name="st_case_supporting_title">Kinesthetic supporting materials</string>
-    <string name="st_case_supporting_body">Read the lecturer\'s materials before answering the case study.</string>
+    <string name="st_case_supporting_body">Materials from your lecturer for this topic.</string>
     <string name="st_case_deadline">Deadline: %1$s</string>
     <string name="st_case_deadline_note">Acceptance reference: server time.</string>
 

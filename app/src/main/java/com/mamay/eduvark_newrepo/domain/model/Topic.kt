@@ -18,6 +18,8 @@ data class Topic(
     val sortOrder: Int,
     val status: TopicStatus,
     val materialAvailable: Boolean,
+    val caseAvailable: Boolean? = null,
+    val availableVarkTypes: List<VarkType>? = null,
 )
 
 enum class MaterialKind(val wireValue: String, val label: String) {
