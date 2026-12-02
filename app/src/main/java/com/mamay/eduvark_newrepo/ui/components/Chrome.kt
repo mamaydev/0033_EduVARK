@@ -1,6 +1,5 @@
 package com.mamay.eduvark_newrepo.ui.components
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,21 +8,16 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -35,9 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -122,7 +114,10 @@ fun EduTopBar(
 }
 
 /**
- * Standard screen scaffold: dark page background, transparent top bar, floating bottom bar.
+ * Standard screen scaffold: dark page background and transparent top bar.
+ *
+ * Screens do not own the bottom bar anymore; the signed-in shell renders one
+ * persistent bar outside the NavHost for every destination of the active role.
  */
 @Composable
 fun EduScreen(
@@ -131,7 +126,6 @@ fun EduScreen(
     onBack: (() -> Unit)? = null,
     brand: Boolean = false,
     topBarAction: (@Composable () -> Unit)? = null,
-    bottomBar: (@Composable () -> Unit)? = null,
     background: Color = EduTheme.colors.page,
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -149,7 +143,6 @@ fun EduScreen(
                 )
             }
         },
-        bottomBar = { bottomBar?.invoke() },
         content = content,
     )
 }
@@ -191,129 +184,5 @@ fun EduPullToRefresh(
         onRefresh = onRefresh,
         modifier = modifier.fillMaxSize(),
         content = content,
-    )
-}
-
-/** Navigation tab of the student shell. */
-enum class StudentTab(@StringRes val labelRes: Int) {
-    BERANDA(R.string.nav_beranda),
-    TOPIK(R.string.nav_topik),
-    AKUN(R.string.nav_akun),
-}
-
-/** Navigation tab of the lecturer shell. */
-enum class LecturerTab(@StringRes val labelRes: Int) {
-    BERANDA(R.string.nav_beranda),
-    TOPIK(R.string.nav_topik),
-    PENILAIAN(R.string.nav_penilaian),
-    ANALITIK(R.string.nav_analitik),
-    AKUN(R.string.nav_akun),
-}
-
-/** Navigation tab of the admin shell. */
-enum class AdminTab(@StringRes val labelRes: Int) {
-    BERANDA(R.string.nav_beranda),
-    AKUN(R.string.nav_akun),
-    PROFIL(R.string.nav_profil),
-}
-
-private data class BottomItem(@StringRes val labelRes: Int, val icon: ImageVector)
-
-@Composable
-private fun EduBottomBar(
-    items: List<BottomItem>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-) {
-    val shape = RoundedCornerShape(dimen(R.dimen.radius_24))
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = dimen(R.dimen.space_24), vertical = dimen(R.dimen.space_16)),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(dimen(R.dimen.size_72))
-                .shadow(dimen(R.dimen.size_14), shape, clip = false)
-                .clip(shape)
-                .background(EduTheme.colors.surface, shape)
-                .padding(horizontal = dimen(R.dimen.space_8)),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            items.forEachIndexed { index, item ->
-                val label = stringResource(item.labelRes)
-                val selected = index == selectedIndex
-                val tint = if (selected) EduTheme.colors.lime else EduTheme.colors.mutedSoft
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(dimen(R.dimen.radius_18)))
-                        .clickable { onSelect(index) }
-                        .padding(vertical = dimen(R.dimen.radius_8)),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        imageVector = item.icon,
-                        contentDescription = label,
-                        tint = tint,
-                        modifier = Modifier.size(dimen(R.dimen.size_22)),
-                    )
-                    Spacer(Modifier.height(dimen(R.dimen.space_4)))
-                    Text(text = label, style = EduTheme.type.navLabel.copy(color = tint))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun StudentBottomBar(
-    selected: StudentTab,
-    onSelect: (StudentTab) -> Unit,
-) {
-    EduBottomBar(
-        items = listOf(
-            BottomItem(R.string.nav_beranda, EduIcons.Home),
-            BottomItem(R.string.nav_topik, EduIcons.Book),
-            BottomItem(R.string.nav_akun, EduIcons.Person),
-        ),
-        selectedIndex = selected.ordinal,
-        onSelect = { onSelect(StudentTab.entries[it]) },
-    )
-}
-
-@Composable
-fun LecturerBottomBar(
-    selected: LecturerTab,
-    onSelect: (LecturerTab) -> Unit,
-) {
-    EduBottomBar(
-        items = listOf(
-            BottomItem(R.string.nav_beranda, EduIcons.Home),
-            BottomItem(R.string.nav_topik, EduIcons.Book),
-            BottomItem(R.string.nav_penilaian, EduIcons.Checklist),
-            BottomItem(R.string.nav_analitik, EduIcons.Chart),
-            BottomItem(R.string.nav_akun, EduIcons.Person),
-        ),
-        selectedIndex = selected.ordinal,
-        onSelect = { onSelect(LecturerTab.entries[it]) },
-    )
-}
-
-@Composable
-fun AdminBottomBar(
-    selected: AdminTab,
-    onSelect: (AdminTab) -> Unit,
-) {
-    EduBottomBar(
-        items = listOf(
-            BottomItem(R.string.nav_beranda, EduIcons.Home),
-            BottomItem(R.string.nav_akun, EduIcons.People),
-            BottomItem(R.string.nav_profil, EduIcons.Person),
-        ),
-        selectedIndex = selected.ordinal,
-        onSelect = { onSelect(AdminTab.entries[it]) },
     )
 }

@@ -33,18 +33,12 @@ import com.mamay.eduvark_newrepo.domain.model.SubmissionStatus
 import com.mamay.eduvark_newrepo.domain.model.Topic
 import com.mamay.eduvark_newrepo.domain.model.UserRole
 import com.mamay.eduvark_newrepo.domain.model.VarkType
-import com.mamay.eduvark_newrepo.ui.components.AdminBottomBar
-import com.mamay.eduvark_newrepo.ui.components.AdminTab
 import com.mamay.eduvark_newrepo.ui.components.EduIcons
 import com.mamay.eduvark_newrepo.ui.components.EduPullToRefresh
 import com.mamay.eduvark_newrepo.ui.components.EduScreen
 import com.mamay.eduvark_newrepo.ui.components.Eyebrow
-import com.mamay.eduvark_newrepo.ui.components.LecturerBottomBar
-import com.mamay.eduvark_newrepo.ui.components.LecturerTab
-import com.mamay.eduvark_newrepo.ui.components.StudentBottomBar
 import com.mamay.eduvark_newrepo.ui.components.TextLink
 import com.mamay.eduvark_newrepo.ui.components.CardEyebrow
-import com.mamay.eduvark_newrepo.ui.components.StudentTab
 import com.mamay.eduvark_newrepo.ui.components.EduCard
 import com.mamay.eduvark_newrepo.ui.components.ErrorBlock
 import com.mamay.eduvark_newrepo.ui.components.HeroCard
@@ -74,7 +68,6 @@ fun HomeScreen(
     onOpenAccount: () -> Unit,
     onLoggedOut: () -> Unit,
     modifier: Modifier = Modifier,
-    onOpenGrading: () -> Unit = {},
     onOpenAnalytics: () -> Unit = {},
     onCreateTopic: () -> Unit = {},
     onOpenAdminAccounts: () -> Unit = {},
@@ -113,37 +106,6 @@ fun HomeScreen(
                         onClick = { confirmLogout = true },
                     )
                 }
-            }
-        },
-        bottomBar = {
-            when (role) {
-                UserRole.STUDENT -> StudentBottomBar(StudentTab.BERANDA) { tab ->
-                    when (tab) {
-                        StudentTab.BERANDA -> Unit
-                        StudentTab.TOPIK -> onOpenStudentTopics()
-                        StudentTab.AKUN -> onOpenAccount()
-                    }
-                }
-
-                UserRole.LECTURER -> LecturerBottomBar(LecturerTab.BERANDA) { tab ->
-                    when (tab) {
-                        LecturerTab.BERANDA -> Unit
-                        LecturerTab.TOPIK -> onOpenLecturerTopics()
-                        LecturerTab.PENILAIAN -> onOpenGrading()
-                        LecturerTab.ANALITIK -> onOpenAnalytics()
-                        LecturerTab.AKUN -> onOpenAccount()
-                    }
-                }
-
-                UserRole.ADMIN -> AdminBottomBar(AdminTab.BERANDA) { tab ->
-                    when (tab) {
-                        AdminTab.BERANDA -> Unit
-                        AdminTab.AKUN -> onOpenAdminAccounts()
-                        AdminTab.PROFIL -> onOpenAccount()
-                    }
-                }
-
-                null -> Unit
             }
         },
     ) { padding ->
@@ -319,10 +281,11 @@ private fun StudentHome(state: HomeUiState, onOpenTopics: () -> Unit) {
         }
     } else {
         preview.forEachIndexed { index, topic ->
-            if (kinesthetic) {
+            val caseStudy = state.casePreviews[topic.id]
+            if (kinesthetic && (caseStudy != null || topic.caseAvailable == true)) {
                 KinestheticCaseCard(
                     topic = topic,
-                    caseStudy = state.casePreviews[topic.id],
+                    caseStudy = caseStudy,
                     onClick = onOpenTopics,
                 )
             } else {
@@ -417,39 +380,41 @@ private fun AdminHome(
     Eyebrow(stringResource(R.string.home_eyebrow_admin))
     Text(text = stringResource(R.string.home_display_admin), style = EduTheme.type.display)
 
-    HeroCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.home_hero_eyebrow_admin),
-            style = EduTheme.type.eyebrow.copy(color = EduTheme.colors.onBrand),
-        )
-        Spacer(Modifier.height(dimen(R.dimen.space_10)))
-        Text(
-            text = stringResource(R.string.home_hero_accounts_total, summary?.total ?: 0),
-            style = EduTheme.type.numeralLarge.copy(color = EduTheme.colors.onBrand),
-        )
-        Spacer(Modifier.height(dimen(R.dimen.space_10)))
-        Text(
-            text = stringResource(
-                R.string.home_hero_accounts_breakdown,
-                summary?.students ?: 0,
-                summary?.lecturers ?: 0,
-                summary?.admins ?: 0,
-            ),
-            style = EduTheme.type.bodySmall.copy(color = EduTheme.colors.onBrand),
-        )
-    }
+    if (summary != null) {
+        HeroCard(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = stringResource(R.string.home_hero_eyebrow_admin),
+                style = EduTheme.type.eyebrow.copy(color = EduTheme.colors.onBrand),
+            )
+            Spacer(Modifier.height(dimen(R.dimen.space_10)))
+            Text(
+                text = stringResource(R.string.home_hero_accounts_total, summary.total),
+                style = EduTheme.type.numeralLarge.copy(color = EduTheme.colors.onBrand),
+            )
+            Spacer(Modifier.height(dimen(R.dimen.space_10)))
+            Text(
+                text = stringResource(
+                    R.string.home_hero_accounts_breakdown,
+                    summary.students,
+                    summary.lecturers,
+                    summary.admins,
+                ),
+                style = EduTheme.type.bodySmall.copy(color = EduTheme.colors.onBrand),
+            )
+        }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(dimen(R.dimen.space_12))) {
-        StatCard(
-            value = formatCounter(summary?.active ?: 0),
-            label = stringResource(R.string.home_stat_active_accounts),
-            modifier = Modifier.weight(1f),
-        )
-        StatCard(
-            value = formatCounter(summary?.inactive ?: 0),
-            label = stringResource(R.string.home_stat_inactive_accounts),
-            modifier = Modifier.weight(1f),
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(dimen(R.dimen.space_12))) {
+            StatCard(
+                value = formatCounter(summary.active),
+                label = stringResource(R.string.home_stat_active_accounts),
+                modifier = Modifier.weight(1f),
+            )
+            StatCard(
+                value = formatCounter(summary.inactive),
+                label = stringResource(R.string.home_stat_inactive_accounts),
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 
     PrimaryButton(
@@ -475,12 +440,14 @@ private fun KinestheticCaseCard(
         SubmissionStatus.SUDAH_DINILAI -> stringResource(R.string.home_case_status_graded, caseStudy.score ?: 0)
         SubmissionStatus.MENUNGGU_PENILAIAN -> stringResource(R.string.home_case_status_waiting)
         SubmissionStatus.TIDAK_MENGUMPULKAN -> stringResource(R.string.home_case_status_not_submitted)
-        else -> stringResource(R.string.home_case_status_pending)
+        SubmissionStatus.BELUM_MENGUMPULKAN -> stringResource(R.string.home_case_status_pending)
+        null -> null
     }
     val action = when (status) {
         SubmissionStatus.SUDAH_DINILAI -> stringResource(R.string.home_case_action_view_grade)
         SubmissionStatus.MENUNGGU_PENILAIAN -> stringResource(R.string.home_case_action_view_status)
-        else -> stringResource(R.string.home_case_action_work)
+        SubmissionStatus.BELUM_MENGUMPULKAN -> stringResource(R.string.home_case_action_work)
+        else -> stringResource(R.string.home_link_open_topics)
     }
 
     EduCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
@@ -492,11 +459,13 @@ private fun KinestheticCaseCard(
         )
         Spacer(Modifier.height(dimen(R.dimen.space_8)))
         Text(text = topic.title, style = EduTheme.type.headline)
-        Spacer(Modifier.height(dimen(R.dimen.space_10)))
-        Text(
-            text = statusText,
-            style = EduTheme.type.bodySmall.copy(color = tone.content(), fontWeight = FontWeight.Bold),
-        )
+        if (statusText != null) {
+            Spacer(Modifier.height(dimen(R.dimen.space_10)))
+            Text(
+                text = statusText,
+                style = EduTheme.type.bodySmall.copy(color = tone.content(), fontWeight = FontWeight.Bold),
+            )
+        }
         val deadline = caseStudy?.deadlineAt
         if (deadline != null && status != SubmissionStatus.SUDAH_DINILAI) {
             Spacer(Modifier.height(dimen(R.dimen.space_6)))
@@ -524,14 +493,11 @@ private fun TopicPreviewCard(
     val order = (index + 1).coerceAtLeast(topic.sortOrder)
     val varkLabel = vark?.label ?: stringResource(R.string.home_vark_acronym)
     val meta = topic.description?.takeIf { it.isNotBlank() }
-        ?: if (kinesthetic) {
-            stringResource(R.string.home_topic_meta_kinesthetic)
-        } else {
-            stringResource(R.string.home_topic_meta_format, varkLabel)
-        }
+        ?: stringResource(R.string.home_topic_meta_format, varkLabel)
     val statusText = when {
-        kinesthetic -> stringResource(R.string.home_topic_status_open_case)
         topic.materialAvailable -> stringResource(R.string.home_topic_status_available, varkLabel)
+        kinesthetic && topic.caseAvailable == false -> stringResource(R.string.st_topic_status_case_unavailable)
+        kinesthetic -> stringResource(R.string.home_link_open_topics)
         else -> stringResource(R.string.home_topic_status_unavailable)
     }
     TopicCard(
@@ -539,11 +505,7 @@ private fun TopicPreviewCard(
         title = topic.title,
         meta = meta,
         status = statusText,
-        statusTone = when {
-            kinesthetic -> TintTone.Teal
-            topic.materialAvailable -> TintTone.Teal
-            else -> TintTone.Neutral
-        },
+        statusTone = if (topic.materialAvailable) TintTone.Teal else TintTone.Neutral,
         onClick = onClick,
     )
 }

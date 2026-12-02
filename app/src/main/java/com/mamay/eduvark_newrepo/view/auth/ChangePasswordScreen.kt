@@ -1,10 +1,13 @@
-package com.mamay.eduvark_newrepo.view.auth
+       package com.mamay.eduvark_newrepo.view.auth
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,6 +30,7 @@ import com.mamay.eduvark_newrepo.ui.components.FieldLabel
 import com.mamay.eduvark_newrepo.ui.components.NoticeCard
 import com.mamay.eduvark_newrepo.ui.components.PrimaryButton
 import com.mamay.eduvark_newrepo.ui.components.ScrollColumn
+import com.mamay.eduvark_newrepo.ui.components.SecondaryButton
 import com.mamay.eduvark_newrepo.ui.components.TintTone
 import com.mamay.eduvark_newrepo.ui.theme.EduVarkTheme
 import com.mamay.eduvark_newrepo.ui.theme.EduTheme
@@ -45,6 +49,11 @@ fun ChangePasswordScreen(
     var currentPassword by rememberSaveable { mutableStateOf("") }
     var newPassword by rememberSaveable { mutableStateOf("") }
     var confirmation by rememberSaveable { mutableStateOf("") }
+    var confirmLogout by rememberSaveable { mutableStateOf(false) }
+
+    BackHandler(enabled = forced) {
+        if (!state.isBusy) confirmLogout = true
+    }
 
     LaunchedEffect(state.success) {
         if (state.success) {
@@ -53,7 +62,11 @@ fun ChangePasswordScreen(
         }
     }
 
-    EduScreen(title = stringResource(R.string.auth_change_password_title), onBack = onBack, modifier = modifier) { padding ->
+    EduScreen(
+        title = stringResource(R.string.auth_change_password_title),
+        onBack = if (forced) null else onBack,
+        modifier = modifier,
+    ) { padding ->
         ScrollColumn(modifier = Modifier.padding(padding), spacing = dimen(R.dimen.space_0)) {
             Eyebrow(stringResource(R.string.auth_security_eyebrow))
             Spacer(Modifier.height(dimen(R.dimen.space_10)))
@@ -82,7 +95,7 @@ fun ChangePasswordScreen(
                     value = currentPassword,
                     onValueChange = { currentPassword = it },
                     placeholder = stringResource(R.string.auth_current_password_placeholder),
-                    enabled = !state.isLoading,
+                    enabled = !state.isBusy,
                     leadingLabel = stringResource(R.string.auth_current_password_leading),
                 )
             }
@@ -94,7 +107,7 @@ fun ChangePasswordScreen(
                     value = newPassword,
                     onValueChange = { newPassword = it },
                     placeholder = stringResource(R.string.auth_new_password_placeholder),
-                    enabled = !state.isLoading,
+                    enabled = !state.isBusy,
                     leadingLabel = stringResource(R.string.auth_new_password_leading),
                 )
                 FieldHelper(stringResource(R.string.auth_new_password_helper))
@@ -107,7 +120,7 @@ fun ChangePasswordScreen(
                     value = confirmation,
                     onValueChange = { confirmation = it },
                     placeholder = stringResource(R.string.auth_confirm_password_placeholder),
-                    enabled = !state.isLoading,
+                    enabled = !state.isBusy,
                     leadingLabel = stringResource(R.string.auth_confirm_password_leading),
                 )
             }
@@ -123,8 +136,19 @@ fun ChangePasswordScreen(
                 text = stringResource(R.string.auth_save_password),
                 onClick = { viewModel.submit(currentPassword, newPassword, confirmation) },
                 loading = state.isLoading,
-                enabled = !state.isLoading,
+                enabled = !state.isBusy,
             )
+
+            if (forced) {
+                Spacer(Modifier.height(dimen(R.dimen.space_10)))
+                SecondaryButton(
+                    text = stringResource(
+                        if (state.isLoggingOut) R.string.auth_submit_loading else R.string.account_logout,
+                    ),
+                    onClick = { confirmLogout = true },
+                    enabled = !state.isBusy,
+                )
+            }
 
             Spacer(Modifier.height(dimen(R.dimen.space_16)))
             Text(
@@ -132,6 +156,29 @@ fun ChangePasswordScreen(
                 style = EduTheme.type.bodySmall,
             )
         }
+    }
+
+    if (forced && confirmLogout) {
+        AlertDialog(
+            onDismissRequest = { confirmLogout = false },
+            containerColor = EduTheme.colors.surface,
+            title = { Text(stringResource(R.string.home_logout_dialog_title), style = EduTheme.type.headline) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmLogout = false
+                        viewModel.logout()
+                    },
+                ) {
+                    Text(stringResource(R.string.home_logout_confirm), color = EduTheme.colors.danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmLogout = false }) {
+                    Text(stringResource(R.string.home_cancel))
+                }
+            },
+        )
     }
 }
 

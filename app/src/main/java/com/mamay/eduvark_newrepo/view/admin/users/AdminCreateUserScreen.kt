@@ -45,7 +45,6 @@ fun AdminCreateUserScreen(
     onBack: () -> Unit,
     onCreated: () -> Unit,
     modifier: Modifier = Modifier,
-    bottomBar: (@Composable () -> Unit)? = null,
     viewModel: AdminCreateUserViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -85,7 +84,6 @@ fun AdminCreateUserScreen(
         title = stringResource(R.string.admin_create_title),
         onBack = onBack,
         modifier = modifier,
-        bottomBar = bottomBar,
     ) { padding ->
         if (duplicateIdentity) {
             ScrollColumn(modifier = Modifier.padding(padding), spacing = dimen(R.dimen.space_0)) {

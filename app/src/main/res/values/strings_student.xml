@@ -70,6 +70,7 @@
     <string name="st_case_title_result">Hasil penilaian</string>
     <string name="st_case_title_confirm">Kirim jawaban</string>
     <string name="st_case_title_default">Studi kasus</string>
+    <string name="st_case_title_topic">Detail topik</string>
     <string name="st_case_topic_label">Topik %1$s • Kinesthetic</string>
     <string name="st_case_topic_default">Studi kasus</string>
     <string name="st_case_not_available">Studi kasus untuk topik ini belum tersedia.</string>
@@ -85,7 +86,7 @@
     <string name="st_case_submit">Kirim jawaban final</string>
     <string name="st_case_answer_hint">1–10.000 karakter • Hanya satu kali kirim</string>
     <string name="st_case_supporting_title">Materi pendukung Kinesthetic</string>
-    <string name="st_case_supporting_body">Baca materi dari dosen sebelum menjawab studi kasus.</string>
+    <string name="st_case_supporting_body">Materi dari dosen untuk mempelajari topik ini.</string>
     <string name="st_case_deadline">Tenggat: %1$s</string>
     <string name="st_case_deadline_note">Acuan penerimaan: waktu server.</string>
 

@@ -27,11 +27,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mamay.eduvark_newrepo.domain.model.Topic
 import com.mamay.eduvark_newrepo.domain.model.TopicStatus
+import com.mamay.eduvark_newrepo.domain.model.VarkType
 import com.mamay.eduvark_newrepo.ui.components.CardEyebrow
 import com.mamay.eduvark_newrepo.ui.components.DangerButton
 import com.mamay.eduvark_newrepo.ui.components.EduCard
@@ -71,7 +76,6 @@ fun LecturerTopicsScreen(
     onOpenCase: (String) -> Unit,
     onOpenAnalytics: (String) -> Unit,
     modifier: Modifier = Modifier,
-    bottomBar: (@Composable () -> Unit)? = null,
     viewModel: LecturerTopicsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -80,12 +84,21 @@ fun LecturerTopicsScreen(
     var editorOpen by rememberSaveable { mutableStateOf(false) }
     var editingTopicId by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+    var refreshAfterManagingMaterials by rememberSaveable { mutableStateOf(false) }
     // Bridges "Simpan & terbitkan" for a brand new topic: publish once the refreshed list
     // contains the topic that create() just sent to the server.
     var pendingPublish by remember { mutableStateOf<PendingPublish?>(null) }
 
     val editingTopic = state.topics.firstOrNull { it.id == editingTopicId }
     val deleteTarget = state.topics.firstOrNull { it.id == deleteTargetId }
+
+    LifecycleResumeEffect(Unit) {
+        if (refreshAfterManagingMaterials) {
+            refreshAfterManagingMaterials = false
+            viewModel.refresh()
+        }
+        onPauseOrDispose { }
+    }
 
     LaunchedEffect(editorOpen, editingTopicId, state.topics, state.isLoading) {
         if (editorOpen && editingTopicId != null && editingTopic == null && !state.isLoading) {
@@ -138,7 +151,6 @@ fun LecturerTopicsScreen(
         title = screenTitle,
         onBack = handleBack,
         modifier = modifier,
-        bottomBar = bottomBar,
     ) { padding ->
         val error = state.error
         when {
@@ -233,8 +245,14 @@ fun LecturerTopicsScreen(
                     editingTopicId = topicId
                     editorOpen = true
                 },
-                onMaterials = onOpenMaterials,
-                onCase = onOpenCase,
+                onMaterials = { topicId ->
+                    refreshAfterManagingMaterials = true
+                    onOpenMaterials(topicId)
+                },
+                onCase = { topicId ->
+                    refreshAfterManagingMaterials = true
+                    onOpenCase(topicId)
+                },
                 onAnalytics = onOpenAnalytics,
                 onTogglePublish = { topic ->
                     viewModel.setPublished(
@@ -525,7 +543,7 @@ private fun TopicEditorState(
     }
     var localError by rememberSaveable(focusKey) { mutableStateOf<String?>(null) }
 
-    val availableCount = if (topic?.materialAvailable == true) 3 else 0
+    val availableVarkTypes = if (topic == null) emptySet() else topic.availableVarkTypes?.toSet()
     val publishedLabel = stringResource(R.string.lec_topic_status_published)
     val draftLabel = stringResource(R.string.lec_topic_status_draft)
     val titleRequiredError = stringResource(R.string.lec_topic_editor_title_error)
@@ -609,34 +627,33 @@ private fun TopicEditorState(
 
         EduCard(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = if (availableCount == 0) {
-                    stringResource(R.string.lec_topic_editor_availability_empty_title)
-                } else {
-                    stringResource(R.string.lec_topic_editor_availability_title, availableCount)
+                text = when {
+                    availableVarkTypes == null -> stringResource(R.string.lec_topic_editor_availability_unknown_title)
+                    availableVarkTypes.isEmpty() -> stringResource(R.string.lec_topic_editor_availability_empty_title)
+                    else -> stringResource(R.string.lec_topic_editor_availability_title, availableVarkTypes.size)
                 },
                 style = EduTheme.type.cardTitle,
             )
-            Spacer(Modifier.height(dimen(R.dimen.space_10)))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CategoryAvailability(
-                    label = stringResource(R.string.lec_topic_vark_visual),
-                    available = availableCount > 0,
-                )
-                CategoryDot()
-                CategoryAvailability(
-                    label = stringResource(R.string.lec_topic_vark_aural),
-                    available = availableCount > 0,
-                )
-                CategoryDot()
-                CategoryAvailability(
-                    label = stringResource(R.string.lec_topic_vark_read_write),
-                    available = availableCount > 0,
-                )
+            if (availableVarkTypes != null) {
+                Spacer(Modifier.height(dimen(R.dimen.space_10)))
+                Column(verticalArrangement = Arrangement.spacedBy(dimen(R.dimen.space_6))) {
+                    VarkType.entries.chunked(2).forEach { categories ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(dimen(R.dimen.space_12))) {
+                            categories.forEach { vark ->
+                                CategoryAvailability(
+                                    vark = vark,
+                                    available = vark in availableVarkTypes,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                }
             }
             Spacer(Modifier.height(dimen(R.dimen.space_6)))
             Text(
-                text = if (availableCount == 0) {
-                    stringResource(R.string.lec_topic_editor_availability_empty_helper)
+                text = if (isCreate) {
+                    stringResource(R.string.lec_topic_editor_availability_create_helper)
                 } else {
                     stringResource(R.string.lec_topic_editor_availability_helper)
                 },
@@ -684,17 +701,25 @@ private fun TopicEditorState(
 }
 
 @Composable
-private fun CategoryDot() {
-    Text(
-        text = stringResource(R.string.lec_topic_availability_dot),
-        style = EduTheme.type.bodySmall.copy(color = EduTheme.colors.mutedSoft),
+private fun CategoryAvailability(vark: VarkType, available: Boolean, modifier: Modifier = Modifier) {
+    val label = when (vark) {
+        VarkType.VISUAL -> R.string.lec_topic_vark_visual
+        VarkType.AURAL -> R.string.lec_topic_vark_aural
+        VarkType.READ_WRITE -> R.string.lec_topic_vark_read_write
+        VarkType.KINESTHETIC -> R.string.lec_topic_vark_kinesthetic
+    }
+    val status = stringResource(
+        if (available) R.string.lec_topic_availability_available else R.string.lec_topic_availability_missing,
     )
-}
-
-@Composable
-private fun CategoryAvailability(label: String, available: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = label, style = EduTheme.type.bodySmall)
+    Row(
+        modifier = modifier.semantics(mergeDescendants = true) { stateDescription = status },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(label),
+            style = EduTheme.type.bodySmall,
+            modifier = Modifier.weight(1f, fill = false),
+        )
         Spacer(Modifier.size(dimen(R.dimen.space_4)))
         if (available) {
             Icon(
@@ -707,6 +732,7 @@ private fun CategoryAvailability(label: String, available: Boolean) {
             Text(
                 text = stringResource(R.string.lec_topic_availability_none),
                 style = EduTheme.type.bodySmall.copy(color = EduTheme.colors.mutedSoft),
+                modifier = Modifier.clearAndSetSemantics {},
             )
         }
     }

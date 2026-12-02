@@ -77,7 +77,6 @@ fun StudentMaterialsScreen(
     onOpenTopics: () -> Unit,
     onSessionExpired: () -> Unit,
     modifier: Modifier = Modifier,
-    bottomBar: (@Composable () -> Unit)? = null,
     viewModel: StudentMaterialsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -142,7 +141,6 @@ fun StudentMaterialsScreen(
         title = title,
         onBack = { if (saved) saved = false else onBack() },
         modifier = modifier,
-        bottomBar = bottomBar,
     ) { padding ->
         when {
             state.isLoading -> LoadingBlock(Modifier.padding(padding))

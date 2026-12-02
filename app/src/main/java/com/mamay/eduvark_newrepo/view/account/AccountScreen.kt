@@ -18,21 +18,15 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mamay.eduvark_newrepo.BuildConfig
 import com.mamay.eduvark_newrepo.domain.model.UserRole
-import com.mamay.eduvark_newrepo.ui.components.AdminBottomBar
-import com.mamay.eduvark_newrepo.ui.components.AdminTab
 import com.mamay.eduvark_newrepo.ui.components.EduCard
 import com.mamay.eduvark_newrepo.ui.components.EduScreen
 import com.mamay.eduvark_newrepo.ui.components.ErrorBlock
 import com.mamay.eduvark_newrepo.ui.components.Eyebrow
 import com.mamay.eduvark_newrepo.ui.components.HeroCard
-import com.mamay.eduvark_newrepo.ui.components.LecturerBottomBar
-import com.mamay.eduvark_newrepo.ui.components.LecturerTab
 import com.mamay.eduvark_newrepo.ui.components.LoadingBlock
 import com.mamay.eduvark_newrepo.ui.components.NoticeCard
 import com.mamay.eduvark_newrepo.ui.components.ScrollColumn
 import com.mamay.eduvark_newrepo.ui.components.SecondaryButton
-import com.mamay.eduvark_newrepo.ui.components.StudentBottomBar
-import com.mamay.eduvark_newrepo.ui.components.StudentTab
 import com.mamay.eduvark_newrepo.ui.components.TextLink
 import com.mamay.eduvark_newrepo.ui.components.TintBar
 import com.mamay.eduvark_newrepo.ui.components.TintTone
@@ -46,12 +40,6 @@ import com.mamay.eduvark_newrepo.ui.theme.dimenSp
 fun AccountScreen(
     onBack: () -> Unit,
     onLoggedOut: () -> Unit,
-    onOpenHome: () -> Unit,
-    onOpenStudentTopics: () -> Unit,
-    onOpenLecturerTopics: () -> Unit,
-    onOpenGrading: () -> Unit,
-    onOpenAnalytics: () -> Unit,
-    onOpenAdminAccounts: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenChangePassword: () -> Unit = {},
     onOpenServerSettings: () -> Unit = {},
@@ -70,37 +58,6 @@ fun AccountScreen(
         title = stringResource(R.string.account_title),
         onBack = onBack,
         modifier = modifier,
-        bottomBar = {
-            when (state.user?.role) {
-                UserRole.STUDENT -> StudentBottomBar(StudentTab.AKUN) { tab ->
-                    when (tab) {
-                        StudentTab.BERANDA -> onOpenHome()
-                        StudentTab.TOPIK -> onOpenStudentTopics()
-                        StudentTab.AKUN -> Unit
-                    }
-                }
-
-                UserRole.LECTURER -> LecturerBottomBar(LecturerTab.AKUN) { tab ->
-                    when (tab) {
-                        LecturerTab.BERANDA -> onOpenHome()
-                        LecturerTab.TOPIK -> onOpenLecturerTopics()
-                        LecturerTab.PENILAIAN -> onOpenGrading()
-                        LecturerTab.ANALITIK -> onOpenAnalytics()
-                        LecturerTab.AKUN -> Unit
-                    }
-                }
-
-                UserRole.ADMIN -> AdminBottomBar(AdminTab.PROFIL) { tab ->
-                    when (tab) {
-                        AdminTab.BERANDA -> onOpenHome()
-                        AdminTab.AKUN -> onOpenAdminAccounts()
-                        AdminTab.PROFIL -> Unit
-                    }
-                }
-
-                null -> Unit
-            }
-        },
     ) { padding ->
         val user = state.user
         when {
@@ -224,12 +181,6 @@ private fun AccountScreenPreview() {
         AccountScreen(
             onBack = {},
             onLoggedOut = {},
-            onOpenHome = {},
-            onOpenStudentTopics = {},
-            onOpenLecturerTopics = {},
-            onOpenGrading = {},
-            onOpenAnalytics = {},
-            onOpenAdminAccounts = {},
         )
     }
 }

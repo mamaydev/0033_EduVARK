@@ -35,7 +35,6 @@ fun LecturerHubScreen(
     mode: LecturerHubMode,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    bottomBar: (@Composable () -> Unit)? = null,
     onOpenSubmissions: (String) -> Unit = {},
     onOpenAnalytics: (String) -> Unit = {},
     onOpenCase: (String) -> Unit = {},
@@ -61,7 +60,7 @@ fun LecturerHubScreen(
     }
     val courseName = stringResource(R.string.lec_hub_eyebrow)
 
-    EduScreen(title = title, onBack = onBack, modifier = modifier, bottomBar = bottomBar) { padding ->
+    EduScreen(title = title, onBack = onBack, modifier = modifier) { padding ->
         when {
             state.isLoading -> LoadingBlock(Modifier.padding(padding))
 

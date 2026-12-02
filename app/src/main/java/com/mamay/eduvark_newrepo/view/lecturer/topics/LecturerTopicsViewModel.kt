@@ -14,6 +14,9 @@ import com.mamay.eduvark_newrepo.domain.usecase.UnpublishTopicUseCase
 import com.mamay.eduvark_newrepo.domain.usecase.UpdateTopicUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,10 +69,14 @@ class LecturerTopicsViewModel @Inject constructor(
             }
             try {
                 val topics = getTopicsUseCase()
+                currentCoroutineContext().ensureActive()
                 _state.update {
                     it.copy(isLoading = false, isRefreshing = false, topics = topics)
                 }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: AppFailure) {
+                currentCoroutineContext().ensureActive()
                 _state.update {
                     if (it.topics.isEmpty()) {
                         it.copy(isLoading = false, isRefreshing = false, error = error.message)
@@ -82,6 +89,7 @@ class LecturerTopicsViewModel @Inject constructor(
                     }
                 }
             } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
                 _state.update {
                     if (it.topics.isEmpty()) {
                         it.copy(
@@ -112,11 +120,17 @@ class LecturerTopicsViewModel @Inject constructor(
             _state.update { it.copy(isSaving = true, actionError = null) }
             try {
                 createTopicUseCase(title.trim(), description.trim().ifBlank { null })
+                currentCoroutineContext().ensureActive()
                 val topics = getTopicsUseCase()
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(isSaving = false, topics = topics) }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: AppFailure) {
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(isSaving = false, actionError = error.message) }
             } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(isSaving = false, actionError = "Gagal menyimpan topik.") }
             }
         }
@@ -147,17 +161,24 @@ class LecturerTopicsViewModel @Inject constructor(
                     title = title.trim(),
                     description = description.trim().ifBlank { null },
                 )
+                currentCoroutineContext().ensureActive()
                 if (current != null) {
                     val shouldPublish = published && current.status != TopicStatus.PUBLISHED
                     val shouldUnpublish = !published && current.status != TopicStatus.DRAFT
                     if (shouldPublish) publishTopicUseCase(topicId)
                     if (shouldUnpublish) unpublishTopicUseCase(topicId)
+                    currentCoroutineContext().ensureActive()
                 }
                 val topics = getTopicsUseCase()
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(isSaving = false, topics = topics) }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: AppFailure) {
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(isSaving = false, actionError = error.message) }
             } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
                 _state.update {
                     it.copy(isSaving = false, actionError = "Gagal menyimpan perubahan topik.")
                 }
@@ -170,11 +191,17 @@ class LecturerTopicsViewModel @Inject constructor(
             _state.update { it.copy(isSaving = true, actionError = null) }
             try {
                 if (published) publishTopicUseCase(topicId) else unpublishTopicUseCase(topicId)
+                currentCoroutineContext().ensureActive()
                 val topics = getTopicsUseCase()
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(isSaving = false, topics = topics) }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: AppFailure) {
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(isSaving = false, actionError = error.message) }
             } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(isSaving = false, actionError = "Gagal mengubah status.") }
             }
         }
@@ -185,11 +212,17 @@ class LecturerTopicsViewModel @Inject constructor(
             _state.update { it.copy(isSaving = true, actionError = null) }
             try {
                 deleteTopicUseCase(topicId)
+                currentCoroutineContext().ensureActive()
                 val topics = getTopicsUseCase()
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(isSaving = false, topics = topics) }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: AppFailure) {
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(isSaving = false, actionError = error.message) }
             } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(isSaving = false, actionError = "Gagal menghapus topik.") }
             }
         }
@@ -206,11 +239,16 @@ class LecturerTopicsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 reorderTopicsUseCase(topics.map { it.id })
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(isSaving = false) }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: AppFailure) {
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(isSaving = false, actionError = error.message) }
                 load()
             } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(isSaving = false, actionError = "Gagal mengubah urutan.") }
                 load()
             }

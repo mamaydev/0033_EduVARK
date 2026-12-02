@@ -57,7 +57,6 @@ import com.mamay.eduvark_newrepo.ui.theme.dimen
 fun LecturerGradeScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    bottomBar: (@Composable () -> Unit)? = null,
     viewModel: LecturerGradeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -88,7 +87,6 @@ fun LecturerGradeScreen(
         title = screenTitle,
         onBack = { if (confirming) confirming = false else onBack() },
         modifier = modifier,
-        bottomBar = bottomBar,
     ) { padding ->
         val error = state.error
         when {

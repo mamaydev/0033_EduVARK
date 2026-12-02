@@ -57,7 +57,6 @@ import com.mamay.eduvark_newrepo.ui.theme.dimen
 fun LecturerAnalyticsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    bottomBar: (@Composable () -> Unit)? = null,
     viewModel: LecturerAnalyticsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -75,7 +74,6 @@ fun LecturerAnalyticsScreen(
         },
         onBack = { if (feedbackOpen) feedbackOpen = false else onBack() },
         modifier = modifier,
-        bottomBar = bottomBar,
     ) { padding ->
         val error = state.error
         when {

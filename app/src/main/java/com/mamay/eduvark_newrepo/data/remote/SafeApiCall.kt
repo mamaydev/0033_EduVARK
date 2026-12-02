@@ -1,9 +1,12 @@
 package com.mamay.eduvark_newrepo.data.remote
 
-import android.util.Log
+import com.mamay.eduvark_newrepo.domain.error.AppFailure
 import java.io.IOException
+import java.util.logging.Logger
 import kotlinx.serialization.json.Json
 import retrofit2.HttpException
+
+private val networkLogger = Logger.getLogger("EduVARK-NET")
 
 suspend fun <T> safeApiCall(
     json: Json,
@@ -26,14 +29,7 @@ suspend fun <T> safeApiCall(
         )
     } catch (error: IOException) {
         // Safe diagnostic: exception type and endpoint only; never credentials/tokens.
-        Log.e(
-            "EduVARK-NET",
-            "IOException ${error.javaClass.simpleName} at ${endpoint ?: "request"}: ${error.message}",
-        )
-        throw ApiException(
-            code = "NETWORK_ERROR",
-            message = "Tidak dapat terhubung ke server. Periksa koneksi.",
-            statusCode = 0,
-        )
+        networkLogger.warning("IOException ${error.javaClass.simpleName} at ${endpoint ?: "request"}")
+        throw AppFailure.Network
     }
 }

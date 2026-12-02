@@ -20,6 +20,7 @@ import com.mamay.eduvark_newrepo.domain.usecase.SubmitCaseUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,6 +33,7 @@ data class StudentCaseUiState(
     val topicTitle: String? = null,
     val topicOrder: Int? = null,
     val materials: List<Material> = emptyList(),
+    val isLoadingMaterials: Boolean = false,
     /**
      * C1-03: kegagalan memuat materi pendukung harus bisa dibedakan dari
      * kondisi "materi memang belum tersedia". Jangan digabung jadi empty list.
@@ -66,6 +68,7 @@ class StudentCaseViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(StudentCaseUiState())
     val state: StateFlow<StudentCaseUiState> = _state.asStateFlow()
+    private var loadJob: Job? = null
 
     init {
         load()
@@ -76,39 +79,48 @@ class StudentCaseViewModel @Inject constructor(
             _state.value = StudentCaseUiState(isLoading = false, error = "Topik tidak valid.")
             return
         }
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null, submitError = null) }
-            try {
-                val caseStudy = getStudentCaseUseCase(topicId)
-                val topic = runCatching { getTopicUseCase(topicId) }.getOrNull()
-                val topicTitle = topic?.title
-                // Supporting Kinesthetic materials are optional. A missing or
-                // expired material must not hide the case study itself, but a
-                // failed fetch must stay distinguishable from "empty".
-                var materials: List<Material> = emptyList()
-                var materialsFailed = false
-                try {
-                    materials = getMaterialsUseCase(topicId)
-                } catch (error: AppFailure.Api) {
-                    // Kontrak 404 materi belum tersedia = empty state, bukan error.
-                    materialsFailed = error.code != "MATERIAL_NOT_AVAILABLE"
-                } catch (error: Exception) {
-                    materialsFailed = true
+        if (loadJob?.isActive == true || _state.value.isLoadingMaterials) return
+        _state.update { it.copy(isLoading = true, caseStudy = null, error = null, submitError = null) }
+        loadJob = viewModelScope.launch {
+            val caseStudy = try {
+                getStudentCaseUseCase(topicId)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: AppFailure.Api) {
+                if (error.statusCode != 404 || error.code != "CASE_NOT_FOUND") {
+                    _state.update {
+                        it.copy(error = error.message, sessionExpired = error.statusCode == 401)
+                    }
                 }
-                _state.value = StudentCaseUiState(
-                    isLoading = false,
-                    caseStudy = caseStudy,
-                    topicTitle = topicTitle,
-                    topicOrder = topic?.sortOrder,
-                    materials = materials,
-                    materialsFailed = materialsFailed,
-                )
+                null
             } catch (error: AppFailure) {
-                _state.update { it.copy(isLoading = false, error = error.message) }
+                _state.update { it.copy(error = error.message) }
+                null
             } catch (error: Exception) {
-                _state.update {
-                    it.copy(isLoading = false, error = "Terjadi kesalahan. Coba lagi.")
-                }
+                _state.update { it.copy(error = AppFailure.Unknown.message) }
+                null
+            }
+
+            if (_state.value.sessionExpired) {
+                _state.update { it.copy(isLoading = false, materials = emptyList()) }
+                return@launch
+            }
+            val topic = try {
+                getTopicUseCase(topicId)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                null
+            }
+            // Materi memiliki endpoint dan otorisasinya sendiri, termasuk jika studi kasus belum dibuat.
+            fetchMaterials()
+            _state.update {
+                it.copy(
+                    isLoading = false,
+                    caseStudy = if (it.sessionExpired) null else caseStudy,
+                    topicTitle = topic?.title,
+                    topicOrder = topic?.sortOrder,
+                )
             }
         }
     }
@@ -116,24 +128,29 @@ class StudentCaseViewModel @Inject constructor(
     /** Coba lagi memuat materi pendukung tanpa menyembunyikan studi kasus. */
     fun reloadMaterials() {
         val current = _state.value
-        if (current.isLoading || current.caseStudy == null) return
-        viewModelScope.launch {
-            _state.update { it.copy(materialsFailed = false) }
-            try {
-                val materials = getMaterialsUseCase(topicId)
-                _state.update {
-                    it.copy(materials = materials, materialsFailed = false)
-                }
-            } catch (error: AppFailure.Api) {
-                _state.update {
-                    it.copy(
-                        materials = emptyList(),
-                        materialsFailed = error.code != "MATERIAL_NOT_AVAILABLE",
-                    )
-                }
-            } catch (error: Exception) {
-                _state.update { it.copy(materials = emptyList(), materialsFailed = true) }
+        if (current.isLoading || current.isLoadingMaterials || topicId.isBlank()) return
+        _state.update { it.copy(isLoadingMaterials = true) }
+        viewModelScope.launch { fetchMaterials() }
+    }
+
+    private suspend fun fetchMaterials() {
+        try {
+            val materials = getMaterialsUseCase(topicId)
+            _state.update { it.copy(materials = materials, materialsFailed = false) }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (error: AppFailure.Api) {
+            _state.update {
+                it.copy(
+                    materials = emptyList(),
+                    materialsFailed = error.statusCode != 404 || error.code != "MATERIAL_NOT_AVAILABLE",
+                    sessionExpired = it.sessionExpired || error.statusCode == 401,
+                )
             }
+        } catch (error: Exception) {
+            _state.update { it.copy(materials = emptyList(), materialsFailed = true) }
+        } finally {
+            _state.update { it.copy(isLoadingMaterials = false) }
         }
     }
 

@@ -51,7 +51,6 @@ import com.mamay.eduvark_newrepo.ui.theme.dimen
 fun AdminUserDetailScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    bottomBar: (@Composable () -> Unit)? = null,
     viewModel: AdminUserDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -92,7 +91,6 @@ fun AdminUserDetailScreen(
             }
         },
         modifier = modifier,
-        bottomBar = bottomBar,
     ) { padding ->
         when {
             state.isLoading && user == null -> {

@@ -84,6 +84,7 @@
     <string name="st_topic_meta_kinesthetic">Text answer • One final submission</string>
     <string name="st_topic_meta_format">Format %1$s</string>
     <string name="st_topic_status_open_case">Open case study</string>
+    <string name="st_topic_status_open_details">Open topic details</string>
     <string name="st_topic_status_case_unavailable">Case study not available yet</string>
     <string name="st_topic_status_available">Available • %1$s</string>
     <string name="st_topic_status_unavailable">Not available</string>

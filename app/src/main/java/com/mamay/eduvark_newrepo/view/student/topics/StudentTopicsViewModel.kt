@@ -9,6 +9,9 @@ import com.mamay.eduvark_newrepo.domain.usecase.GetMeUseCase
 import com.mamay.eduvark_newrepo.domain.usecase.GetTopicsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,7 +58,9 @@ class StudentTopicsViewModel @Inject constructor(
             }
             try {
                 val topics = getTopicsUseCase()
+                currentCoroutineContext().ensureActive()
                 val user = getMeUseCase()
+                currentCoroutineContext().ensureActive()
                 _state.update {
                     it.copy(
                         isLoading = false,
@@ -64,7 +69,10 @@ class StudentTopicsViewModel @Inject constructor(
                         activeVark = user.activeVark,
                     )
                 }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: AppFailure) {
+                currentCoroutineContext().ensureActive()
                 _state.update {
                     if (it.topics.isEmpty()) {
                         it.copy(isLoading = false, isRefreshing = false, error = error.message)
@@ -77,6 +85,7 @@ class StudentTopicsViewModel @Inject constructor(
                     }
                 }
             } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
                 _state.update {
                     if (it.topics.isEmpty()) {
                         it.copy(

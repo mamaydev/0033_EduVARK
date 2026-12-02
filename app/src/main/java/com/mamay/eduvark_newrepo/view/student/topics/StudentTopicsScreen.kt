@@ -44,7 +44,6 @@ fun StudentTopicsScreen(
     onBack: () -> Unit,
     onOpenTopic: (topicId: String, isKinesthetic: Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    bottomBar: (@Composable () -> Unit)? = null,
     viewModel: StudentTopicsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -59,7 +58,6 @@ fun StudentTopicsScreen(
         title = stringResource(R.string.st_topic_screen_title),
         onBack = onBack,
         modifier = modifier,
-        bottomBar = bottomBar,
     ) { padding ->
         val error = state.error
         when {
@@ -126,6 +124,7 @@ fun StudentTopicsScreen(
                     )
                 } else {
                     filtered.forEach { topic ->
+                        val hasCase = kinesthetic && topic.caseAvailable == true
                         TopicCard(
                             orderLabel = stringResource(
                                 R.string.st_topic_order_label,
@@ -133,22 +132,24 @@ fun StudentTopicsScreen(
                             ),
                             title = topic.title,
                             meta = topic.description?.takeIf { it.isNotBlank() }
-                                ?: if (kinesthetic) {
+                                ?: if (hasCase) {
                                     stringResource(R.string.st_topic_meta_kinesthetic)
                                 } else {
                                     stringResource(R.string.st_topic_meta_format, varkLabel)
                                 },
                             status = when {
-                                kinesthetic && topic.materialAvailable ->
-                                    stringResource(R.string.st_topic_status_open_case)
+                                hasCase -> stringResource(R.string.st_topic_status_open_case)
 
-                                kinesthetic -> stringResource(R.string.st_topic_status_case_unavailable)
                                 topic.materialAvailable ->
                                     stringResource(R.string.st_topic_status_available, varkLabel)
 
+                                kinesthetic && topic.caseAvailable == false ->
+                                    stringResource(R.string.st_topic_status_case_unavailable)
+
+                                kinesthetic -> stringResource(R.string.st_topic_status_open_details)
                                 else -> stringResource(R.string.st_topic_status_unavailable)
                             },
-                            statusTone = if (topic.materialAvailable) {
+                            statusTone = if (topic.materialAvailable || hasCase) {
                                 TintTone.Teal
                             } else {
                                 TintTone.Neutral

@@ -9,6 +9,9 @@ import com.mamay.eduvark_newrepo.domain.model.UserRole
 import com.mamay.eduvark_newrepo.domain.usecase.ListAdminUsersUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,32 +40,33 @@ class AdminUsersViewModel @Inject constructor(
     private val _state = MutableStateFlow(AdminUsersUiState())
     val state: StateFlow<AdminUsersUiState> = _state.asStateFlow()
 
-    private var requestInFlight = false
+    private var request: Job? = null
 
     fun load(page: Int = _state.value.page) = fetch(page, showFullLoading = true)
 
     fun refresh() = fetch(_state.value.page, showFullLoading = false)
 
     private fun fetch(page: Int, showFullLoading: Boolean) {
-        if (requestInFlight) return
-        requestInFlight = true
-        viewModelScope.launch {
-            val current = _state.value
-            _state.update {
-                if (showFullLoading) {
-                    it.copy(isLoading = true, error = null, page = page)
-                } else {
-                    it.copy(isRefreshing = true, error = null, refreshError = null)
-                }
-            }
+        request?.cancel()
+        val criteria = _state.value
+        _state.update {
+            it.copy(
+                isLoading = showFullLoading,
+                isRefreshing = !showFullLoading,
+                error = null,
+                refreshError = null,
+            )
+        }
+        request = viewModelScope.launch {
             try {
                 val result = listAdminUsersUseCase(
-                    query = current.query.trim().ifBlank { null },
-                    role = current.roleFilter,
-                    status = current.statusFilter,
+                    query = criteria.query.trim().ifBlank { null },
+                    role = criteria.roleFilter,
+                    status = criteria.statusFilter,
                     page = page,
-                    pageSize = current.pageSize,
+                    pageSize = criteria.pageSize,
                 )
+                ensureActive()
                 _state.update {
                     it.copy(
                         isLoading = false,
@@ -73,36 +77,34 @@ class AdminUsersViewModel @Inject constructor(
                         pageSize = result.pageSize,
                     )
                 }
-            } catch (error: AppFailure) {
-                _state.update {
-                    it.copy(isLoading = false, isRefreshing = false, error = error.message)
-                }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: Exception) {
+                ensureActive()
+                val message = if (error is AppFailure) error.message else "Gagal memuat pengguna."
                 _state.update {
-                    it.copy(
-                        isLoading = false,
-                        isRefreshing = false,
-                        error = "Gagal memuat pengguna.",
-                    )
+                    if (!showFullLoading && it.users.isNotEmpty()) {
+                        it.copy(isRefreshing = false, refreshError = message)
+                    } else {
+                        it.copy(isLoading = false, isRefreshing = false, error = message)
+                    }
                 }
-            } finally {
-                requestInFlight = false
             }
         }
     }
 
     fun search(query: String) {
-        _state.update { it.copy(query = query, page = 1) }
+        if (_state.value.query == query) return
+        _state.update { it.copy(query = query, page = 1, users = emptyList(), total = 0) }
         load(1)
     }
 
-    fun setRoleFilter(role: UserRole?) {
-        _state.update { it.copy(roleFilter = role, page = 1) }
-        load(1)
-    }
-
-    fun setStatusFilter(status: AdminAccountStatus?) {
-        _state.update { it.copy(statusFilter = status, page = 1) }
+    fun setFilters(role: UserRole?, status: AdminAccountStatus?) {
+        val current = _state.value
+        if (current.roleFilter == role && current.statusFilter == status) return
+        _state.update {
+            it.copy(roleFilter = role, statusFilter = status, page = 1, users = emptyList(), total = 0)
+        }
         load(1)
     }
 

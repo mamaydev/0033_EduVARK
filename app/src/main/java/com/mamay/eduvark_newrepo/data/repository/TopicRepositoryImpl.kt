@@ -246,6 +246,8 @@ class TopicRepositoryImpl @Inject constructor(
             sortOrder = sortOrder,
             status = status,
             materialAvailable = materialAvailable,
+            caseAvailable = caseAvailable,
+            availableVarkTypes = availableVarkTypes?.mapNotNull { VarkType.fromWire(it) },
         )
     }
 

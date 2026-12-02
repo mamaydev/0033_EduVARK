@@ -2,6 +2,17 @@
 <!-- Layout + typography values of the EduVARK design system.
      Kotlin code reads them through dimen()/dimenSp() in ui/theme/Dimens.kt. -->
 <resources>
+    <!-- Bottom navigation bar (floating silhouette + curved notch + indicator) -->
+    <dimen name="bottom_bar_corner">24dp</dimen>
+    <dimen name="bottom_bar_corner_min">6dp</dimen>
+    <dimen name="bottom_bar_icon_lift">27dp</dimen>
+    <dimen name="bottom_bar_icon_top">16dp</dimen>
+    <dimen name="bottom_bar_indicator_radius">19dp</dimen>
+    <dimen name="bottom_bar_margin">16dp</dimen>
+    <dimen name="bottom_bar_notch_gap">2dp</dimen>
+    <dimen name="bottom_bar_notch_shoulder">10dp</dimen>
+    <dimen name="bottom_bar_raise">20dp</dimen>
+    <dimen name="bottom_bar_rim">1dp</dimen>
     <dimen name="dimen_0">0dp</dimen>
     <dimen name="dimen_110">110dp</dimen>
     <dimen name="dimen_120">120dp</dimen>

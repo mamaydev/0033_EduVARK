@@ -6,9 +6,6 @@
 
 EduVARK adalah aplikasi pembelajaran IBD berbasis preferensi VARK (Visual, Auditory, Read/Write, Kinesthetic) untuk mahasiswa, dosen, dan admin. Repositori ini berisi aplikasi Android (Kotlin + Jetpack Compose) hasil migrasi penuh dari proyek EduVARK sebelumnya; backend berjalan sebagai layanan terpisah dan tidak termasuk dalam repositori ini.
 
-## Status
-
-- `./gradlew :app:assembleDebug` dan `:app:lintDebug` **lulus** (0 error, 73 warning non-blocking); APK debug tersedia.
 
 ## Struktur Paket
 
@@ -32,27 +29,7 @@ app/src/main/java/com/mamay/eduvark_newrepo/
 - **Admin:** daftar/filter pengguna, tambah pengguna, detail, ubah role, reset password, nonaktifkan akun.
 - **Navigasi:** satu NavHost dengan rute per peran (student/lecturer/admin).
 
-## Prasyarat & Build
 
-- JDK 17 (Gradle memakai `jvmToolchain(17)`; daemon dapat berjalan dengan JBR Android Studio).
-- Android SDK 37 (compileSdk/targetSdk 37, minSdk 24).
-- Gradle Wrapper 9.6.0, AGP 9.4.1, Kotlin 2.2.10.
-
-```bash
-export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-./gradlew :app:assembleDebug
-./gradlew :app:lintDebug
-```
-
-
-## Konfigurasi API
-
-| Build | API Base URL | Override runtime |
-|---|---|---|
-| debug | `http://10.0.2.2:3000/api/v1/` (emulator) | ya — layar **Pengaturan server (debug)** |
-| release | `https://pam.sequein.my.id/api/v1/` | tidak (dikunci saat build) |
-
-Untuk HP fisik dengan backend lokal, isi `http://<IP-LAN-Mac>:3000/api/v1/` melalui Pengaturan server (debug). Build debug mengizinkan HTTP cleartext dan permission `ACCESS_LOCAL_NETWORK`; build release tidak.
 
 ## Teknologi
 
@@ -73,6 +50,8 @@ Untuk HP fisik dengan backend lokal, isi `http://<IP-LAN-Mac>:3000/api/v1/` mela
 - 25 November 2026: membuat seluruh file jetpack compose dan integrasi Gradle/manifest/resource; `assembleDebug` + `lintDebug` lulus
 
 ##### Minggu Kedua
+- 29 November 2026: memperbaiki bug yang masih ada di frontend
+- 2 Desember 2026: memperbaiki aplikasi agar lebih responsif dengan menghilangkan fetch data setiap kali berpindah tab
 
 
 ##### Minggu Ketiga

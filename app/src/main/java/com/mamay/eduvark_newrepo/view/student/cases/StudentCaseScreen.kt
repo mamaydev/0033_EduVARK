@@ -30,7 +30,6 @@ import com.mamay.eduvark_newrepo.core.text.P5TextRules
 import com.mamay.eduvark_newrepo.domain.model.CaseStudy
 import com.mamay.eduvark_newrepo.domain.model.Material
 import com.mamay.eduvark_newrepo.domain.model.MaterialOpenEvent
-import com.mamay.eduvark_newrepo.domain.model.MaterialOpenFailure
 import com.mamay.eduvark_newrepo.domain.model.SubmissionStatus
 import com.mamay.eduvark_newrepo.view.student.materials.materialOpenFailureText
 import com.mamay.eduvark_newrepo.ui.components.ArrowTitle
@@ -66,7 +65,6 @@ fun StudentCaseScreen(
     onSessionExpired: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenHome: () -> Unit = onOpenTopics,
-    bottomBar: (@Composable () -> Unit)? = null,
     viewModel: StudentCaseViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -107,44 +105,56 @@ fun StudentCaseScreen(
         }
     }
 
-    val openMaterial: (Material) -> Unit = viewModel::openMaterial
+    val materialsContent: @Composable () -> Unit = {
+        SupportingMaterials(
+            state = state,
+            onRetry = viewModel::reloadMaterials,
+            onOpen = viewModel::openMaterial,
+        )
+    }
     val status = caseStudy?.status
+    val showConfirmation = confirming && status == SubmissionStatus.BELUM_MENGUMPULKAN
     val screenTitle = when (status) {
         SubmissionStatus.MENUNGGU_PENILAIAN, SubmissionStatus.TIDAK_MENGUMPULKAN ->
             stringResource(R.string.st_case_title_status)
 
         SubmissionStatus.SUDAH_DINILAI -> stringResource(R.string.st_case_title_result)
-        else -> if (confirming) {
-            stringResource(R.string.st_case_title_confirm)
-        } else {
-            stringResource(R.string.st_case_title_default)
+        else -> when {
+            showConfirmation -> stringResource(R.string.st_case_title_confirm)
+            caseStudy == null -> stringResource(R.string.st_case_title_topic)
+            else -> stringResource(R.string.st_case_title_default)
         }
     }
 
     EduScreen(
         title = screenTitle,
-        onBack = { if (confirming) confirming = false else onBack() },
+        onBack = { if (showConfirmation) confirming = false else onBack() },
         modifier = modifier,
-        bottomBar = bottomBar,
     ) { padding ->
         when {
             state.isLoading -> LoadingBlock(Modifier.padding(padding))
 
-            state.error != null -> Column(Modifier.padding(padding).padding(dimen(R.dimen.space_24))) {
-                ErrorBlock(message = state.error.orEmpty(), onRetry = viewModel::load)
-            }
-
-            caseStudy == null -> Column(Modifier.padding(padding).padding(dimen(R.dimen.space_24))) {
-                NoticeCard(
-                    text = stringResource(R.string.st_case_not_available),
-                    tone = TintTone.Amber,
-                )
+            caseStudy == null -> ScrollColumn(modifier = Modifier.padding(padding)) {
+                state.topicTitle?.takeIf { it.isNotBlank() }?.let { title ->
+                    Text(text = title, style = EduTheme.type.display)
+                }
+                val error = state.error
+                if (error != null) {
+                    ErrorBlock(message = error, onRetry = viewModel::load)
+                } else {
+                    NoticeCard(
+                        text = stringResource(R.string.st_case_not_available),
+                        tone = TintTone.Amber,
+                    )
+                }
+                materialsContent()
             }
 
             status == SubmissionStatus.SUDAH_DINILAI -> GradedCase(
                 caseStudy = caseStudy,
                 topicTitle = state.topicTitle.orEmpty(),
                 topicOrder = state.topicOrder,
+                materialsContent = materialsContent,
                 onOpenHome = onOpenHome,
                 modifier = Modifier.padding(padding),
             )
@@ -153,6 +163,7 @@ fun StudentCaseScreen(
                 caseStudy = caseStudy,
                 topicTitle = state.topicTitle.orEmpty(),
                 topicOrder = state.topicOrder,
+                materialsContent = materialsContent,
                 onOpenHome = onOpenHome,
                 modifier = Modifier.padding(padding),
             )
@@ -161,11 +172,12 @@ fun StudentCaseScreen(
                 caseStudy = caseStudy,
                 topicTitle = state.topicTitle.orEmpty(),
                 topicOrder = state.topicOrder,
+                materialsContent = materialsContent,
                 onOpenTopics = onOpenTopics,
                 modifier = Modifier.padding(padding),
             )
 
-            confirming -> ConfirmSubmission(
+            showConfirmation -> ConfirmSubmission(
                 caseStudy = caseStudy,
                 topicTitle = state.topicTitle.orEmpty(),
                 topicOrder = state.topicOrder,
@@ -181,11 +193,7 @@ fun StudentCaseScreen(
                 caseStudy = caseStudy,
                 topicTitle = state.topicTitle.orEmpty(),
                 topicOrder = state.topicOrder,
-                materials = state.materials,
-                materialsFailed = state.materialsFailed,
-                openFailure = state.openFailure,
-                onReloadMaterials = viewModel::reloadMaterials,
-                onOpenMaterial = openMaterial,
+                materialsContent = materialsContent,
                 answer = answer,
                 // Jangan blokir diam-diam: biarkan pengguna melihat counter
                 // melewati batas, validasi tetap di VM + API (C1-04).
@@ -209,11 +217,7 @@ private fun AnswerEditor(
     caseStudy: CaseStudy,
     topicTitle: String,
     topicOrder: Int?,
-    materials: List<Material>,
-    materialsFailed: Boolean,
-    openFailure: MaterialOpenFailure?,
-    onReloadMaterials: () -> Unit,
-    onOpenMaterial: (Material) -> Unit,
+    materialsContent: @Composable () -> Unit,
     answer: String,
     onAnswerChange: (String) -> Unit,
     submitError: String?,
@@ -230,61 +234,8 @@ private fun AnswerEditor(
         Spacer(Modifier.height(dimen(R.dimen.space_16)))
         DeadlinePanel(caseStudy)
         Spacer(Modifier.height(dimen(R.dimen.space_16)))
-
-        if (openFailure != null) {
-            NoticeCard(
-                title = stringResource(R.string.p2_material_open_error_title),
-                text = stringResource(materialOpenFailureText(openFailure)),
-                tone = TintTone.Danger,
-            )
-            Spacer(Modifier.height(dimen(R.dimen.space_16)))
-        }
-
-        when {
-            // C1-03: error muat materi != materi belum tersedia.
-            materialsFailed -> {
-                EduCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(R.string.st_case_supporting_title),
-                        style = EduTheme.type.cardTitle,
-                    )
-                    Spacer(Modifier.height(dimen(R.dimen.space_6)))
-                    NoticeCard(
-                        text = stringResource(R.string.p5_case_materials_error),
-                        tone = TintTone.Danger,
-                    )
-                    Spacer(Modifier.height(dimen(R.dimen.space_8)))
-                    TextLink(
-                        text = stringResource(R.string.p5_case_materials_retry),
-                        onClick = onReloadMaterials,
-                        color = EduTheme.colors.lavenderDim,
-                    )
-                }
-                Spacer(Modifier.height(dimen(R.dimen.space_16)))
-            }
-
-            // FR-016: materi pendukung kosong tetap menampilkan studi kasus,
-            // dengan pesan persis sesuai SRS.
-            materials.isEmpty() -> {
-                EduCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(R.string.st_case_supporting_title),
-                        style = EduTheme.type.cardTitle,
-                    )
-                    Spacer(Modifier.height(dimen(R.dimen.space_6)))
-                    Text(
-                        text = stringResource(R.string.p5_case_supporting_empty),
-                        style = EduTheme.type.body,
-                    )
-                }
-                Spacer(Modifier.height(dimen(R.dimen.space_16)))
-            }
-
-            else -> {
-                SupportingMaterials(materials = materials, onOpen = onOpenMaterial)
-                Spacer(Modifier.height(dimen(R.dimen.space_16)))
-            }
-        }
+        materialsContent()
+        Spacer(Modifier.height(dimen(R.dimen.space_16)))
 
         EduCard(modifier = Modifier.fillMaxWidth()) {
             if (!caseStudy.theory.isNullOrBlank()) {
@@ -348,35 +299,71 @@ private fun AnswerEditor(
 
 @Composable
 private fun SupportingMaterials(
-    materials: List<Material>,
+    state: StudentCaseUiState,
+    onRetry: () -> Unit,
     onOpen: (Material) -> Unit,
 ) {
+    state.openFailure?.let { failure ->
+        NoticeCard(
+            title = stringResource(R.string.p2_material_open_error_title),
+            text = stringResource(materialOpenFailureText(failure)),
+            tone = TintTone.Danger,
+        )
+        Spacer(Modifier.height(dimen(R.dimen.space_16)))
+    }
     EduCard(modifier = Modifier.fillMaxWidth()) {
         Text(text = stringResource(R.string.st_case_supporting_title), style = EduTheme.type.cardTitle)
-        Spacer(Modifier.height(dimen(R.dimen.space_4)))
-        Text(
-            text = stringResource(R.string.st_case_supporting_body),
-            style = EduTheme.type.meta,
-        )
-        materials.forEach { material ->
-            Spacer(Modifier.height(dimen(R.dimen.space_10)))
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(EduTheme.colors.purpleTint, RoundedCornerShape(dimen(R.dimen.radius_12)))
-                    .clickable { onOpen(material) }
-                    .padding(horizontal = dimen(R.dimen.radius_14), vertical = dimen(R.dimen.radius_12)),
-            ) {
-                ArrowTitle(text = material.title, color = EduTheme.colors.lavender)
-                Spacer(Modifier.height(dimen(R.dimen.space_4)))
+        Spacer(Modifier.height(dimen(R.dimen.space_6)))
+        when {
+            state.isLoadingMaterials -> Text(
+                text = stringResource(R.string.common_loading),
+                style = EduTheme.type.body,
+            )
+
+            state.materialsFailed -> {
+                NoticeCard(
+                    text = stringResource(R.string.p5_case_materials_error),
+                    tone = TintTone.Danger,
+                )
+                Spacer(Modifier.height(dimen(R.dimen.space_8)))
+                TextLink(
+                    text = stringResource(R.string.p5_case_materials_retry),
+                    onClick = onRetry,
+                    color = EduTheme.colors.lavenderDim,
+                )
+            }
+
+            state.materials.isEmpty() -> Text(
+                text = stringResource(R.string.p5_case_supporting_empty),
+                style = EduTheme.type.body,
+            )
+
+            else -> {
                 Text(
-                    text = listOfNotNull(
-                        material.kind.label,
-                        material.mime,
-                        formatBytes(material.sizeBytes),
-                    ).joinToString(" • "),
+                    text = stringResource(R.string.st_case_supporting_body),
                     style = EduTheme.type.meta,
                 )
+                state.materials.forEach { material ->
+                    Spacer(Modifier.height(dimen(R.dimen.space_10)))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(EduTheme.colors.purpleTint, RoundedCornerShape(dimen(R.dimen.radius_12)))
+                            .clickable(enabled = state.openingMaterialId == null) { onOpen(material) }
+                            .padding(horizontal = dimen(R.dimen.radius_14), vertical = dimen(R.dimen.radius_12)),
+                    ) {
+                        ArrowTitle(text = material.title, color = EduTheme.colors.lavender)
+                        Spacer(Modifier.height(dimen(R.dimen.space_4)))
+                        Text(
+                            text = listOfNotNull(
+                                material.kind.label,
+                                material.mime,
+                                formatBytes(material.sizeBytes),
+                            ).joinToString(" • "),
+                            style = EduTheme.type.meta,
+                        )
+                    }
+                }
             }
         }
     }
@@ -488,6 +475,7 @@ private fun WaitingCase(
     caseStudy: CaseStudy,
     topicTitle: String,
     topicOrder: Int?,
+    materialsContent: @Composable () -> Unit,
     onOpenHome: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -553,6 +541,8 @@ private fun WaitingCase(
         NoticeCard(
             text = stringResource(R.string.st_case_waiting_notice),
         )
+        Spacer(Modifier.height(dimen(R.dimen.space_16)))
+        materialsContent()
         Spacer(Modifier.height(dimen(R.dimen.space_20)))
         PrimaryButton(text = stringResource(R.string.st_case_back_home), onClick = onOpenHome)
     }
@@ -563,6 +553,7 @@ private fun GradedCase(
     caseStudy: CaseStudy,
     topicTitle: String,
     topicOrder: Int?,
+    materialsContent: @Composable () -> Unit,
     onOpenHome: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -641,6 +632,8 @@ private fun GradedCase(
                 }
             }
         }
+        Spacer(Modifier.height(dimen(R.dimen.space_16)))
+        materialsContent()
         Spacer(Modifier.height(dimen(R.dimen.space_20)))
         PrimaryButton(text = stringResource(R.string.st_case_back_home), onClick = onOpenHome)
     }
@@ -651,6 +644,7 @@ private fun ClosedCase(
     caseStudy: CaseStudy,
     topicTitle: String,
     topicOrder: Int?,
+    materialsContent: @Composable () -> Unit,
     onOpenTopics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -723,6 +717,8 @@ private fun ClosedCase(
             text = stringResource(R.string.st_case_closed_notice),
             tone = TintTone.Danger,
         )
+        Spacer(Modifier.height(dimen(R.dimen.space_16)))
+        materialsContent()
         Spacer(Modifier.height(dimen(R.dimen.space_20)))
         PrimaryButton(text = stringResource(R.string.st_case_closed_back), onClick = onOpenTopics)
     }

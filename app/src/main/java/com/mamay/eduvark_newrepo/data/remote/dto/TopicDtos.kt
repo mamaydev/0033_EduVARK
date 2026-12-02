@@ -11,6 +11,8 @@ data class TopicDto(
     val sortOrder: Int = 0,
     val status: String = "DRAFT",
     val materialAvailable: Boolean = false,
+    val caseAvailable: Boolean? = null,
+    val availableVarkTypes: List<String>? = null,
     val createdAt: String? = null,
     val updatedAt: String? = null,
 )
