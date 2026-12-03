@@ -52,7 +52,7 @@ app/src/main/java/com/mamay/eduvark_newrepo/
 ##### Minggu Kedua
 - 29 November 2026: memperbaiki bug yang masih ada di frontend
 - 2 Desember 2026: memperbaiki aplikasi agar lebih responsif dengan menghilangkan fetch data setiap kali berpindah tab
-
+- 4 Desember 2026: memperbaiki alur aplikasi setelah revisi
 
 ##### Minggu Ketiga
 
