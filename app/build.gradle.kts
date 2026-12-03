@@ -34,7 +34,7 @@ android {
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                "\"https://pam.sequein.my.id/api/v1/\"",
+                "\"https://eduvark-backend.fly.dev/api/v1/\"",
             )
             buildConfigField("boolean", "ALLOW_API_BASE_URL_OVERRIDE", "false")
         }
