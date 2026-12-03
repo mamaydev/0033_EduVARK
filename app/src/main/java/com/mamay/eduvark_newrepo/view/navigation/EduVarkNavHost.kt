@@ -43,7 +43,6 @@ import com.mamay.eduvark_newrepo.view.admin.users.AdminUserDetailViewModel
 import com.mamay.eduvark_newrepo.view.admin.users.AdminUsersScreen
 import com.mamay.eduvark_newrepo.view.auth.ChangePasswordScreen
 import com.mamay.eduvark_newrepo.view.auth.LoginScreen
-import com.mamay.eduvark_newrepo.view.auth.ServerSettingsScreen
 import com.mamay.eduvark_newrepo.view.home.HomeScreen
 import com.mamay.eduvark_newrepo.view.lecturer.analytics.LecturerAnalyticsScreen
 import com.mamay.eduvark_newrepo.view.lecturer.assessments.LecturerGradeScreen
@@ -273,16 +272,11 @@ private fun SessionOwnedShell(
                 ) {
         composable(Routes.LOGIN) {
             LoginScreen(
-                onOpenServerSettings = { navController.navigate(Routes.SERVER_SETTINGS) },
                 // The persisted session snapshot is the single routing
                 // authority. Navigating here as well raced the owner switch and
                 // could compose/load the destination twice.
                 onLoginSuccess = { _, _ -> },
             )
-        }
-
-        composable(Routes.SERVER_SETTINGS) {
-            ServerSettingsScreen(onBack = { navController.popBackStack() })
         }
 
         composable(Routes.CHANGE_PASSWORD) {
@@ -322,7 +316,6 @@ private fun SessionOwnedShell(
             AccountScreen(
                 onBack = { navController.popBackStack() },
                 onLoggedOut = {},
-                onOpenServerSettings = { navController.navigate(Routes.SERVER_SETTINGS) },
                 onOpenChangePassword = { navController.navigate(Routes.CHANGE_PASSWORD_SELF) },
                 onOpenVarkPreference = {
                     navController.navigate(Routes.ACCOUNT_VARK_PREFERENCE)

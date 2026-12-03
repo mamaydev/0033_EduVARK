@@ -26,8 +26,6 @@ android {
         debug {
             // Android emulator loopback alias; do not hardcode a LAN IP here.
             buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:3000/api/v1/\"")
-            // Runtime override (server settings screen / api_base_url intent extra).
-            buildConfigField("boolean", "ALLOW_API_BASE_URL_OVERRIDE", "true")
         }
         release {
             optimization {
@@ -36,7 +34,7 @@ android {
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                "\"https://pam.sequein.my.id/api/v1/\"",
+                "\"https://eduvark-backend.fly.dev/api/v1/\"",
             )
             buildConfigField("boolean", "ALLOW_API_BASE_URL_OVERRIDE", "false")
         }

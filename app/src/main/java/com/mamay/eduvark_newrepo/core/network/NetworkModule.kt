@@ -44,11 +44,9 @@ object NetworkModule {
     fun provideRefreshApi(
         json: Json,
         loggingInterceptor: HttpLoggingInterceptor,
-        baseUrlInterceptor: BaseUrlInterceptor,
         clientCompatibilityInterceptor: ClientCompatibilityInterceptor,
     ): RefreshApi {
         val client = OkHttpClient.Builder()
-            .addInterceptor(baseUrlInterceptor)
             .addInterceptor(clientCompatibilityInterceptor)
             .addInterceptor(loggingInterceptor)
             .connectTimeout(30, TimeUnit.SECONDS)
@@ -70,10 +68,8 @@ object NetworkModule {
         authInterceptor: AuthInterceptor,
         tokenAuthenticator: TokenAuthenticator,
         loggingInterceptor: HttpLoggingInterceptor,
-        baseUrlInterceptor: BaseUrlInterceptor,
         clientCompatibilityInterceptor: ClientCompatibilityInterceptor,
     ): OkHttpClient = OkHttpClient.Builder()
-        .addInterceptor(baseUrlInterceptor)
         .addInterceptor(clientCompatibilityInterceptor)
         .addInterceptor(authInterceptor)
         .addInterceptor(loggingInterceptor)

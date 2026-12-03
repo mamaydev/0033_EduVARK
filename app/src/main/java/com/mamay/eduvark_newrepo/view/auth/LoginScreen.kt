@@ -19,7 +19,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mamay.eduvark_newrepo.BuildConfig
 import com.mamay.eduvark_newrepo.core.common.LoginIdRules
 import com.mamay.eduvark_newrepo.ui.components.EduField
 import com.mamay.eduvark_newrepo.ui.components.PasswordField
@@ -31,7 +30,6 @@ import com.mamay.eduvark_newrepo.ui.components.HeroCard
 import com.mamay.eduvark_newrepo.ui.components.NoticeCard
 import com.mamay.eduvark_newrepo.ui.components.PrimaryButton
 import com.mamay.eduvark_newrepo.ui.components.ScrollColumn
-import com.mamay.eduvark_newrepo.ui.components.TextLink
 import com.mamay.eduvark_newrepo.ui.components.TintBar
 import com.mamay.eduvark_newrepo.ui.components.TintTone
 import com.mamay.eduvark_newrepo.ui.theme.EduVarkTheme
@@ -43,7 +41,6 @@ import com.mamay.eduvark_newrepo.ui.theme.dimen
 fun LoginScreen(
     onLoginSuccess: (mustChangePassword: Boolean, varkRequired: Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    onOpenServerSettings: () -> Unit = {},
     viewModel: LoginViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -130,14 +127,6 @@ fun LoginScreen(
                 Spacer(Modifier.height(dimen(R.dimen.space_8)))
             }
 
-            if (BuildConfig.DEBUG) {
-                Spacer(Modifier.height(dimen(R.dimen.space_14)))
-                TextLink(
-                    text = stringResource(R.string.common_server_settings_debug),
-                    onClick = onOpenServerSettings,
-                    icon = false,
-                )
-            }
         }
     }
 }

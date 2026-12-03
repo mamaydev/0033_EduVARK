@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mamay.eduvark_newrepo.BuildConfig
 import com.mamay.eduvark_newrepo.domain.model.UserRole
 import com.mamay.eduvark_newrepo.ui.components.EduCard
 import com.mamay.eduvark_newrepo.ui.components.EduScreen
@@ -27,7 +26,6 @@ import com.mamay.eduvark_newrepo.ui.components.LoadingBlock
 import com.mamay.eduvark_newrepo.ui.components.NoticeCard
 import com.mamay.eduvark_newrepo.ui.components.ScrollColumn
 import com.mamay.eduvark_newrepo.ui.components.SecondaryButton
-import com.mamay.eduvark_newrepo.ui.components.TextLink
 import com.mamay.eduvark_newrepo.ui.components.TintBar
 import com.mamay.eduvark_newrepo.ui.components.TintTone
 import com.mamay.eduvark_newrepo.ui.theme.EduVarkTheme
@@ -43,7 +41,6 @@ fun AccountScreen(
     modifier: Modifier = Modifier,
     onOpenChangePassword: () -> Unit = {},
     onOpenVarkPreference: () -> Unit = {},
-    onOpenServerSettings: () -> Unit = {},
     viewModel: AccountViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -162,14 +159,6 @@ fun AccountScreen(
                     )
                 }
 
-                if (BuildConfig.DEBUG) {
-                    Spacer(Modifier.height(dimen(R.dimen.space_16)))
-                    TextLink(
-                        text = stringResource(R.string.common_server_settings_debug),
-                        onClick = onOpenServerSettings,
-                        icon = false,
-                    )
-                }
             }
         }
     }
