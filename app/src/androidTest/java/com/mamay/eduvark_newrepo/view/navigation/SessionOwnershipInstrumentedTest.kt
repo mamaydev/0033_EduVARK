@@ -172,6 +172,13 @@ class SessionOwnershipInstrumentedTest {
     }
 
     @Test
+    fun laterLoginWithStoredVarkGoesStraightToHome() {
+        session = active(epoch = 7L, varkRequired = false, activeVark = VarkType.AURAL)
+        launch()
+        compose.onNodeWithTag(DESTINATION_TAG).assertTextEquals(Routes.HOME)
+    }
+
+    @Test
     fun passwordGateThenVarkThenShellOrderIsPreserved() {
         session = active(epoch = 5L, mustChangePassword = true, varkRequired = true)
         launch()

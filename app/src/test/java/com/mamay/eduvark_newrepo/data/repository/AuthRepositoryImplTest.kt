@@ -31,6 +31,7 @@ import okhttp3.Request
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -94,6 +95,9 @@ class AuthRepositoryImplTest {
         assertTrue(secondEpoch > firstEpoch)
         assertEquals(UserRole.STUDENT, second.user.role)
         assertEquals(VarkType.VISUAL, second.activeVark)
+        // A persisted account preference means the gate is already satisfied
+        // on this login; only users without a stored VARK still need it.
+        assertFalse(second.varkRequired)
     }
 
     @Test

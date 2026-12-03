@@ -56,6 +56,7 @@ import com.mamay.eduvark_newrepo.view.lecturer.topics.LecturerTopicsScreen
 import com.mamay.eduvark_newrepo.view.student.cases.StudentCaseScreen
 import com.mamay.eduvark_newrepo.view.student.materials.StudentMaterialsScreen
 import com.mamay.eduvark_newrepo.view.student.topics.StudentTopicsScreen
+import com.mamay.eduvark_newrepo.view.vark.VarkPreferenceScreen
 import com.mamay.eduvark_newrepo.view.vark.VarkSelectionScreen
 
 /** Test-only tag for the neutral surface shown while the first session read is pending. */
@@ -323,6 +324,19 @@ private fun SessionOwnedShell(
                 onLoggedOut = {},
                 onOpenServerSettings = { navController.navigate(Routes.SERVER_SETTINGS) },
                 onOpenChangePassword = { navController.navigate(Routes.CHANGE_PASSWORD_SELF) },
+                onOpenVarkPreference = {
+                    navController.navigate(Routes.ACCOUNT_VARK_PREFERENCE)
+                },
+            )
+        }
+
+        composable(Routes.ACCOUNT_VARK_PREFERENCE) {
+            VarkPreferenceScreen(
+                currentVark = owner.active?.activeVark,
+                // The SessionStore write changes the owner key; the root then
+                // rebuilds at Beranda so old VARK content is not retained.
+                onSaved = {},
+                onBack = { navController.popBackStack() },
             )
         }
 
