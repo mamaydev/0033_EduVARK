@@ -2,7 +2,6 @@ package com.mamay.eduvark_newrepo.view.navigation
 
 object Routes {
     const val LOGIN = "login"
-    const val SERVER_SETTINGS = "server-settings"
     const val CHANGE_PASSWORD = "change-password"
     const val CHANGE_PASSWORD_SELF = "account/change-password"
     const val ACCOUNT_VARK_PREFERENCE = "account/vark-preference"

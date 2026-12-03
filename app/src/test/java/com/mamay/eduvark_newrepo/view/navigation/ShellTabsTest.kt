@@ -103,7 +103,6 @@ class ShellTabsTest {
     fun barLessRoutesHideTheBarForEveryRole() {
         val barLess = listOf(
             Routes.LOGIN,
-            Routes.SERVER_SETTINGS,
             Routes.CHANGE_PASSWORD,
             Routes.CHANGE_PASSWORD_SELF,
             Routes.VARK,

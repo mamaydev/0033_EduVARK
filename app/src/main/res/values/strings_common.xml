@@ -12,7 +12,6 @@
     <string name="common_stepper_decrease">−</string>
     <string name="common_stepper_increase">+</string>
     <string name="common_vark">VARK</string>
-    <string name="common_server_settings_debug">Pengaturan server (debug)</string>
 
     <!-- Bottom navigation labels -->
     <string name="nav_beranda">Beranda</string>
@@ -65,18 +64,6 @@
     <string name="auth_confirm_password_leading">konfirmasi password</string>
     <string name="auth_save_password">Simpan password</string>
     <string name="auth_password_tip">Gunakan kombinasi yang mudah kamu ingat namun sulit ditebak orang lain.</string>
-
-    <!-- Debug server settings -->
-    <string name="auth_server_settings_title">Pengaturan server</string>
-    <string name="auth_server_debug_eyebrow">Build debug</string>
-    <string name="auth_server_headline">Arahkan app ke\nbackend lokal.</string>
-    <string name="auth_server_body">Untuk HP fisik, isi IP LAN komputer yang menjalankan backend.</string>
-    <string name="auth_server_url_label">Base URL backend</string>
-    <string name="auth_server_url_placeholder">http://&lt;IP-Mac&gt;:3000/api/v1/</string>
-    <string name="auth_server_url_helper">Contoh: http://192.168.1.10:3000/api/v1/ atau https://pam.sequein.my.id/api/v1/</string>
-    <string name="auth_server_saved">Tersimpan: %1$s</string>
-    <string name="auth_server_save">Simpan</string>
-    <string name="auth_server_reset">Reset ke default</string>
 
     <!-- Account -->
     <string name="account_title">Akun &amp; sesi</string>

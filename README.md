@@ -22,7 +22,7 @@ app/src/main/java/com/mamay/eduvark_newrepo/
 
 ## Fitur
 
-- **Autentikasi & akun:** login, logout, refresh sesi, ganti password, pengaturan server (debug), profil.
+- **Autentikasi & akun:** login, logout, refresh sesi, ganti password, profil.
 - **VARK:** pengisian preferensi VARK sekali (write-once).
 - **Mahasiswa:** home/dashboard, daftar topik, materi (unduh & buka via FileProvider), feedback V/A/R, studi kasus + pengumpulan jawaban.
 - **Dosen:** hub, topik, materi, daftar submission, penilaian + komentar, analitik feedback.

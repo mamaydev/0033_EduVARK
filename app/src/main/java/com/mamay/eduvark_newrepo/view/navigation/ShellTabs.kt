@@ -44,7 +44,7 @@ fun shellTabsFor(role: UserRole): List<ShellTab> = when (role) {
  * pattern (e.g. `student/topics/{topicId}/materials`).
  *
  * Returns `null` when the route belongs to a destination that must not show the
- * bar (login, server settings, change password, VARK selection) or when the
+ * bar (login, change password, VARK selection) or when the
  * route is not a destination of [role]'s shell. A `null` result always hides the
  * bar, so a stale/foreign destination can never keep the bar visible.
  */

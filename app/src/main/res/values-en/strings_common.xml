@@ -12,7 +12,6 @@
     <string name="common_stepper_decrease">−</string>
     <string name="common_stepper_increase">+</string>
     <string name="common_vark">VARK</string>
-    <string name="common_server_settings_debug">Server settings (debug)</string>
 
     <!-- Bottom navigation labels -->
     <string name="nav_beranda">Home</string>
@@ -65,18 +64,6 @@
     <string name="auth_confirm_password_leading">password confirmation</string>
     <string name="auth_save_password">Save password</string>
     <string name="auth_password_tip">Use a combination that is easy for you to remember but hard for others to guess.</string>
-
-    <!-- Debug server settings -->
-    <string name="auth_server_settings_title">Server settings</string>
-    <string name="auth_server_debug_eyebrow">Debug build</string>
-    <string name="auth_server_headline">Point the app at\na local backend.</string>
-    <string name="auth_server_body">On a physical phone, enter the LAN IP of the computer running the backend.</string>
-    <string name="auth_server_url_label">Backend base URL</string>
-    <string name="auth_server_url_placeholder">http://&lt;IP-Mac&gt;:3000/api/v1/</string>
-    <string name="auth_server_url_helper">Example: http://192.168.1.10:3000/api/v1/ or https://pam.sequein.my.id/api/v1/</string>
-    <string name="auth_server_saved">Saved: %1$s</string>
-    <string name="auth_server_save">Save</string>
-    <string name="auth_server_reset">Reset to default</string>
 
     <!-- Account -->
     <string name="account_title">Account &amp; session</string>
