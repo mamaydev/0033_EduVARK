@@ -1,6 +1,8 @@
 package com.mamay.eduvark_newrepo.core.datastore
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import com.mamay.eduvark_newrepo.domain.model.AuthSession
 import com.mamay.eduvark_newrepo.domain.model.UserProfile
 import com.mamay.eduvark_newrepo.domain.model.UserRole
@@ -29,16 +31,19 @@ class SessionStoreTest {
     val folder = TemporaryFolder()
 
     private lateinit var scope: CoroutineScope
+    private lateinit var dataStore: DataStore<Preferences>
     private lateinit var store: SessionStore
+    private lateinit var marker: FakeSessionMarker
 
     @Before
     fun setUp() {
         scope = CoroutineScope(Dispatchers.IO + Job())
-        val dataStore = PreferenceDataStoreFactory.create(
+        dataStore = PreferenceDataStoreFactory.create(
             scope = scope,
             produceFile = { File(folder.root, "session.preferences_pb") },
         )
-        store = SessionStore(dataStore)
+        marker = FakeSessionMarker()
+        store = SessionStore(dataStore, marker)
     }
 
     @After
@@ -53,6 +58,41 @@ class SessionStoreTest {
             SessionSnapshot.Ended(SessionEndReason.LOGGED_OUT),
             settled(),
         )
+    }
+
+    @Test
+    fun restoredSessionWithoutLocalMarkerIsDiscarded() = runBlocking {
+        store.saveSession(activeSession().copy(varkRequired = true, activeVark = null))
+        marker.present = false
+
+        val restarted = SessionStore(dataStore, marker)
+
+        assertEquals(
+            SessionSnapshot.Ended(SessionEndReason.LOGGED_OUT),
+            restarted.session.drop(1).first(),
+        )
+        assertTrue(restarted.readStoredSession().snapshot is SessionSnapshot.Ended)
+    }
+
+    @Test
+    fun localSessionWithMarkerSurvivesRestart() = runBlocking {
+        store.saveSession(activeSession())
+        assertTrue(marker.present)
+
+        val restarted = SessionStore(dataStore, marker)
+        val snapshot = restarted.session.drop(1).first()
+
+        assertTrue(snapshot is SessionSnapshot.Active)
+        assertEquals(VarkType.VISUAL, (snapshot as SessionSnapshot.Active).activeVark)
+    }
+
+    @Test
+    fun logoutClearsLocalMarker() = runBlocking {
+        store.saveSession(activeSession())
+        val active = store.readStoredSession().snapshot as SessionSnapshot.Active
+
+        assertTrue(store.endSession(active.epoch, SessionEndReason.LOGGED_OUT))
+        assertFalse(marker.present)
     }
 
     @Test
@@ -285,6 +325,18 @@ class SessionStoreTest {
     }
 
     private suspend fun settled(): SessionSnapshot = store.session.drop(1).first()
+
+    private class FakeSessionMarker(var present: Boolean = false) : SessionMarker {
+        override fun exists(): Boolean = present
+
+        override fun mark() {
+            present = true
+        }
+
+        override fun clear() {
+            present = false
+        }
+    }
 
     private fun activeSession(
         access: String = "access-token",

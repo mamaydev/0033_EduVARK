@@ -12,12 +12,16 @@ import com.mamay.eduvark_newrepo.domain.model.UserProfile
 import com.mamay.eduvark_newrepo.domain.model.UserRole
 import com.mamay.eduvark_newrepo.domain.model.VarkType
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+
+private const val SESSION_MARKER_FILE = "eduvark_session.marker"
 
 private val Context.sessionDataStore by preferencesDataStore(name = "eduvark_session")
 
@@ -46,12 +50,42 @@ internal data class StoredSession(
     val contextVersion: Long = 0L,
 )
 
+/**
+ * Proves that the session in DataStore was created by this installation.
+ * [Context.noBackupFilesDir] is excluded from Auto Backup and device transfer,
+ * so a restored DataStore arrives without a marker and must be discarded.
+ */
+internal interface SessionMarker {
+    fun exists(): Boolean
+
+    fun mark()
+
+    fun clear()
+}
+
+private class FileSessionMarker(private val file: File) : SessionMarker {
+    override fun exists(): Boolean = file.exists()
+
+    override fun mark() {
+        file.parentFile?.mkdirs()
+        file.createNewFile()
+    }
+
+    override fun clear() {
+        file.delete()
+    }
+}
+
 @Singleton
 class SessionStore internal constructor(
     private val dataStore: DataStore<Preferences>,
+    private val sessionMarker: SessionMarker? = null,
 ) {
     @Inject
-    constructor(@ApplicationContext context: Context) : this(context.sessionDataStore)
+    constructor(@ApplicationContext context: Context) : this(
+        dataStore = context.sessionDataStore,
+        sessionMarker = FileSessionMarker(File(context.noBackupFilesDir, SESSION_MARKER_FILE)),
+    )
 
     /**
      * The single UI/observer source. Loading is emitted before the first read so
@@ -59,7 +93,10 @@ class SessionStore internal constructor(
      */
     val session: Flow<SessionSnapshot> = dataStore.data
         .map { preferences -> preferences.toSessionSnapshot() }
-        .onStart { emit(SessionSnapshot.Loading) }
+        .onStart {
+            emit(SessionSnapshot.Loading)
+            discardRestoredSession()
+        }
 
     internal suspend fun readStoredSession(): StoredSession =
         dataStore.data.first().toStoredSession()
@@ -80,6 +117,23 @@ class SessionStore internal constructor(
             preferences[KEY_CREDENTIAL_VERSION] = "0"
             preferences[KEY_CONTEXT_VERSION] = "0"
             preferences.remove(KEY_END_REASON)
+        }
+        try {
+            sessionMarker?.mark()
+        } catch (_: IOException) {
+            // The next launch will treat the session as restored and require login.
+        }
+    }
+
+    private suspend fun discardRestoredSession() {
+        val marker = sessionMarker ?: return
+        val snapshot = dataStore.data.first().toSessionSnapshot()
+        if (snapshot is SessionSnapshot.Active) {
+            if (!marker.exists()) {
+                endSession(expectedEpoch = null, reason = SessionEndReason.LOGGED_OUT)
+            }
+        } else if (marker.exists()) {
+            marker.clear()
         }
     }
 
@@ -208,6 +262,7 @@ class SessionStore internal constructor(
             preferences[KEY_CONTEXT_VERSION] = "0"
             preferences[KEY_END_REASON] = reason.name
         }
+        if (changed) sessionMarker?.clear()
         return changed
     }
 
