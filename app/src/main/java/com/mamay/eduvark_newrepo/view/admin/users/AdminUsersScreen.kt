@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -60,7 +61,9 @@ fun AdminUsersScreen(
     viewModel: AdminUsersViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var query by rememberSaveable { mutableStateOf("") }
+    // Reopening the list after the ViewModel already holds a query must not
+    // clear it just because the field state was recreated.
+    var query by rememberSaveable { mutableStateOf(viewModel.state.value.query) }
 
     LifecycleResumeEffect(Unit) {
         viewModel.load()
@@ -114,6 +117,7 @@ fun AdminUsersScreen(
             EduField(
                 value = query,
                 onValueChange = { query = it },
+                modifier = Modifier.testTag("admin_users_search_field"),
                 placeholder = stringResource(R.string.admin_users_search_placeholder),
             )
 
@@ -173,6 +177,12 @@ fun AdminUsersScreen(
                     }
                     state.users.forEachIndexed { index, user ->
                         if (index > 0) Spacer(Modifier.height(dimen(R.dimen.space_12)))
+                        val membership = adminMembershipState(user.role, user.enrollmentStatus)
+                        val membershipLabel = when (membership) {
+                            AdminMembershipState.ACTIVE -> stringResource(R.string.admin_membership_active)
+                            AdminMembershipState.LEFT -> stringResource(R.string.admin_membership_left)
+                            AdminMembershipState.NONE -> null
+                        }
                         UserCard(
                             name = user.fullName,
                             meta = stringResource(
@@ -180,11 +190,19 @@ fun AdminUsersScreen(
                                 user.loginId,
                                 user.role.label,
                             ),
-                            status = user.status.label,
-                            statusTone = if (user.status == AdminAccountStatus.ACTIVE) {
-                                TintTone.Teal
+                            status = if (membershipLabel != null) {
+                                stringResource(
+                                    R.string.admin_account_membership,
+                                    user.status.label,
+                                    membershipLabel,
+                                )
                             } else {
-                                TintTone.Danger
+                                user.status.label
+                            },
+                            statusTone = when {
+                                membership == AdminMembershipState.LEFT -> TintTone.Danger
+                                user.status == AdminAccountStatus.ACTIVE -> TintTone.Teal
+                                else -> TintTone.Danger
                             },
                             onClick = { onOpenUser(user.id) },
                         )

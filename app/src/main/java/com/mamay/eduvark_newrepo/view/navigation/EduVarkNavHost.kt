@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
@@ -38,6 +39,7 @@ import com.mamay.eduvark_newrepo.ui.components.EduBottomNavBar
 import com.mamay.eduvark_newrepo.view.account.AccountScreen
 import com.mamay.eduvark_newrepo.view.admin.users.AdminCreateUserScreen
 import com.mamay.eduvark_newrepo.view.admin.users.AdminUserDetailScreen
+import com.mamay.eduvark_newrepo.view.admin.users.AdminUserDetailViewModel
 import com.mamay.eduvark_newrepo.view.admin.users.AdminUsersScreen
 import com.mamay.eduvark_newrepo.view.auth.ChangePasswordScreen
 import com.mamay.eduvark_newrepo.view.auth.LoginScreen
@@ -475,8 +477,9 @@ private fun SessionOwnedShell(
             route = Routes.ADMIN_USER_DETAIL,
             arguments = listOf(navArgument("userId") { type = NavType.StringType }),
         ) {
-            AdminUserDetailScreen(
-                onBack = { navController.popBackStack() },
+            AdminUserDetailDestination(
+                navController = navController,
+                session = owner.active,
             )
         }
                 }
@@ -621,6 +624,32 @@ internal fun planRootTabNavigation(
         popToEntryId = owner.id,
         popToRoute = owner.route,
         navigateToRoute = targetRoute.takeIf { it != owner.route },
+    )
+}
+
+/**
+ * Admin detail receives the signed-in user's UUID from the persisted session
+ * snapshot. Kept as a pure function so the NavHost wiring can be tested
+ * without constructing the whole authenticated graph.
+ */
+internal fun adminDetailActorUserId(session: SessionSnapshot.Active?): String? =
+    session?.userId
+
+/**
+ * Production Admin detail destination. The route owns the back stack; the
+ * actor UUID comes from the persisted session snapshot, and the ViewModel can
+ * be injected by tests without constructing the whole signed-in graph.
+ */
+@Composable
+internal fun AdminUserDetailDestination(
+    navController: NavHostController,
+    session: SessionSnapshot.Active?,
+    viewModel: AdminUserDetailViewModel = hiltViewModel(),
+) {
+    AdminUserDetailScreen(
+        onBack = { navController.popBackStack() },
+        actorUserId = adminDetailActorUserId(session),
+        viewModel = viewModel,
     )
 }
 

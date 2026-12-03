@@ -35,5 +35,7 @@ interface AdminRepository {
 
     suspend fun deactivateUser(userId: String)
 
+    suspend fun reactivateUser(userId: String): AdminUser
+
     suspend fun updateEnrollment(enrollmentId: String, active: Boolean): EnrollmentResult
 }

@@ -9,11 +9,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -50,6 +52,7 @@ import com.mamay.eduvark_newrepo.ui.theme.dimen
 @Composable
 fun AdminUserDetailScreen(
     onBack: () -> Unit,
+    actorUserId: String?,
     modifier: Modifier = Modifier,
     viewModel: AdminUserDetailViewModel = hiltViewModel(),
 ) {
@@ -61,21 +64,47 @@ fun AdminUserDetailScreen(
     var confirmingDeactivate by rememberSaveable { mutableStateOf(false) }
     var enrollmentConfirmOpen by rememberSaveable { mutableStateOf(false) }
     var resetOpen by rememberSaveable { mutableStateOf(false) }
+    var syncedUserId by rememberSaveable { mutableStateOf<String?>(null) }
+    var syncedStatusName by rememberSaveable { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(user?.id) {
-        user?.let {
-            fullName = it.fullName
-            role = it.role
+    // A normal refresh keeps the Admin's draft. A first load, a different
+    // account, or the INACTIVE -> ACTIVE transition after reactivation must
+    // replace the form with the server's current name and role.
+    LaunchedEffect(user?.id, user?.status) {
+        val current = user ?: return@LaunchedEffect
+        val idChanged = syncedUserId != current.id
+        val reactivated = syncedStatusName == AdminAccountStatus.INACTIVE.name &&
+            current.status == AdminAccountStatus.ACTIVE
+        if (idChanged || reactivated) {
+            fullName = current.fullName
+            role = current.role
             targetLoginId = ""
         }
+        syncedUserId = current.id
+        syncedStatusName = current.status.name
     }
 
     val inactive = user?.status == AdminAccountStatus.INACTIVE
     val crossingToAcademic = user?.role == UserRole.ADMIN && role != UserRole.ADMIN
     val crossingToAdmin = user != null && user.role != UserRole.ADMIN && role == UserRole.ADMIN
-    val confirming = confirmingDeactivate && user != null && !inactive
+    val actions = adminAccountActions(user?.id, actorUserId, user?.status)
+    val membership = adminMembershipState(user?.role, user?.enrollmentStatus)
+    val canDeactivate = actions.canDeactivate
+
+    // A confirmation saved before the session/target resolved must never
+    // survive once the target turns out to be the signed-in Admin.
+    LaunchedEffect(user?.id, actorUserId, canDeactivate) {
+        if (!canDeactivate) confirmingDeactivate = false
+    }
+
+    val confirming = confirmingDeactivate && user != null && !inactive && canDeactivate
     val roleLabels = UserRole.entries.map { it.label }
     val statusLabels = AdminAccountStatus.entries.map { it.label }
+    val membershipLabel = when (membership) {
+        AdminMembershipState.ACTIVE -> stringResource(R.string.admin_membership_active)
+        AdminMembershipState.LEFT -> stringResource(R.string.admin_membership_left)
+        AdminMembershipState.NONE -> null
+    }
 
     EduScreen(
         title = when {
@@ -104,7 +133,9 @@ fun AdminUserDetailScreen(
                         .padding(dimen(R.dimen.space_24)),
                 ) {
                     ErrorBlock(
-                        message = state.error ?: stringResource(R.string.admin_user_not_found),
+                        message = state.errorRes?.let { stringResource(it) }
+                            ?: state.error
+                            ?: stringResource(R.string.admin_user_not_found),
                         onRetry = { viewModel.load() },
                     )
                 }
@@ -112,6 +143,12 @@ fun AdminUserDetailScreen(
 
             inactive -> {
                 InactiveAccountState(
+                    membership = membership,
+                    isSaving = state.isSaving,
+                    actionEpoch = state.actionEpoch,
+                    error = state.actionErrorRes?.let { stringResource(it) } ?: state.actionError,
+                    message = state.actionMessageRes?.let { stringResource(it) } ?: state.actionMessage,
+                    onReactivate = viewModel::reactivate,
                     onBack = onBack,
                     modifier = Modifier.padding(padding),
                 )
@@ -121,9 +158,9 @@ fun AdminUserDetailScreen(
                 ConfirmDeactivateState(
                     user = user,
                     isSaving = state.isSaving,
-                    error = state.actionError,
+                    error = state.actionErrorRes?.let { stringResource(it) } ?: state.actionError,
                     onCancel = { confirmingDeactivate = false },
-                    onConfirm = viewModel::deactivate,
+                    onConfirm = { viewModel.deactivate(actorUserId) },
                     modifier = Modifier.padding(padding),
                 )
             }
@@ -131,12 +168,24 @@ fun AdminUserDetailScreen(
             else -> {
                 ScrollColumn(modifier = Modifier.padding(padding), spacing = dimen(R.dimen.space_0)) {
                     TintBar(
-                        text = stringResource(
-                            R.string.admin_user_role_status,
-                            user.role.label,
-                            user.status.label,
-                        ).uppercase(),
-                        tone = if (user.status == AdminAccountStatus.ACTIVE) {
+                        text = if (membershipLabel != null) {
+                            stringResource(
+                                R.string.admin_user_role_status_membership,
+                                user.role.label,
+                                user.status.label,
+                                membershipLabel,
+                            ).uppercase()
+                        } else {
+                            stringResource(
+                                R.string.admin_user_role_status,
+                                user.role.label,
+                                user.status.label,
+                            ).uppercase()
+                        },
+                        tone = if (
+                            user.status == AdminAccountStatus.ACTIVE &&
+                            membership != AdminMembershipState.LEFT
+                        ) {
                             TintTone.Teal
                         } else {
                             TintTone.Danger
@@ -155,6 +204,7 @@ fun AdminUserDetailScreen(
                     EduField(
                         value = fullName,
                         onValueChange = { fullName = it },
+                        modifier = Modifier.testTag("admin_full_name_field"),
                         placeholder = stringResource(R.string.admin_full_name),
                         enabled = !state.isSaving,
                     )
@@ -175,6 +225,7 @@ fun AdminUserDetailScreen(
                         onSelect = { label ->
                             UserRole.entries.firstOrNull { it.label == label }?.let { role = it }
                         },
+                        modifier = Modifier.testTag("admin_role_field"),
                         enabled = !state.isSaving,
                     )
                     if (crossingToAcademic) {
@@ -202,12 +253,35 @@ fun AdminUserDetailScreen(
                         value = user.status.label,
                         options = statusLabels,
                         onSelect = { label ->
-                            if (label == AdminAccountStatus.INACTIVE.label) {
+                            if (label == AdminAccountStatus.INACTIVE.label && canDeactivate) {
                                 confirmingDeactivate = true
                             }
                         },
-                        enabled = !state.isSaving,
+                        modifier = Modifier.testTag("admin_status_field"),
+                        enabled = !state.isSaving && canDeactivate,
                     )
+                    if (actions.isSelf) {
+                        Spacer(Modifier.height(dimen(R.dimen.space_6)))
+                        FieldHelper(stringResource(R.string.admin_self_deactivate_blocked))
+                    }
+                    if (membershipLabel != null) {
+                        Spacer(Modifier.height(dimen(R.dimen.space_16)))
+                        FieldLabel(stringResource(R.string.admin_membership_label))
+                        EduField(
+                            value = membershipLabel,
+                            onValueChange = { },
+                            enabled = false,
+                        )
+                        FieldHelper(
+                            stringResource(
+                                if (membership == AdminMembershipState.LEFT) {
+                                    R.string.admin_membership_left_help
+                                } else {
+                                    R.string.admin_membership_active_help
+                                },
+                            ),
+                        )
+                    }
 
                     Spacer(Modifier.height(dimen(R.dimen.space_18)))
                     NoticeCard(
@@ -215,17 +289,19 @@ fun AdminUserDetailScreen(
                         tone = TintTone.Primary,
                     )
 
-                    val loadError = state.error
+                    val loadError = state.errorRes?.let { stringResource(it) } ?: state.error
                     if (loadError != null) {
                         Spacer(Modifier.height(dimen(R.dimen.space_16)))
                         NoticeCard(text = loadError, tone = TintTone.Danger)
                     }
-                    val actionMessage = state.actionMessage
+                    val actionMessage = state.actionMessageRes?.let { stringResource(it) }
+                        ?: state.actionMessage
                     if (actionMessage != null) {
                         Spacer(Modifier.height(dimen(R.dimen.space_16)))
                         NoticeCard(text = actionMessage, tone = TintTone.Teal)
                     }
-                    val actionError = state.actionError
+                    val actionError = state.actionErrorRes?.let { stringResource(it) }
+                        ?: state.actionError
                     if (actionError != null) {
                         Spacer(Modifier.height(dimen(R.dimen.space_16)))
                         NoticeCard(text = actionError, tone = TintTone.Danger)
@@ -239,11 +315,13 @@ fun AdminUserDetailScreen(
                         loading = state.isSaving,
                     )
                     Spacer(Modifier.height(dimen(R.dimen.space_12)))
-                    SecondaryButton(
-                        text = stringResource(R.string.admin_deactivate_action),
-                        onClick = { confirmingDeactivate = true },
-                        enabled = !state.isSaving,
-                    )
+                    if (canDeactivate) {
+                        SecondaryButton(
+                            text = stringResource(R.string.admin_deactivate_action),
+                            onClick = { confirmingDeactivate = true },
+                            enabled = !state.isSaving,
+                        )
+                    }
 
                     Spacer(Modifier.height(dimen(R.dimen.space_18)))
                     if (resetOpen) {
@@ -415,9 +493,26 @@ private fun ConfirmDeactivateState(
 
 @Composable
 private fun InactiveAccountState(
+    membership: AdminMembershipState,
+    isSaving: Boolean,
+    actionEpoch: Int,
+    error: String?,
+    message: String?,
+    onReactivate: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var confirmingReactivate by rememberSaveable { mutableStateOf(false) }
+    var handledEpoch by rememberSaveable { mutableIntStateOf(actionEpoch) }
+
+    // The confirmation stays visible while the request runs. Once the action
+    // finishes — success or failure — it closes so the retry path is visible.
+    LaunchedEffect(actionEpoch) {
+        if (actionEpoch != handledEpoch) {
+            handledEpoch = actionEpoch
+            confirmingReactivate = false
+        }
+    }
     ScrollColumn(modifier = modifier, spacing = dimen(R.dimen.dimen_0)) {
         TintBar(
             text = stringResource(R.string.admin_login_rejected),
@@ -453,17 +548,108 @@ private fun InactiveAccountState(
             )
         }
 
+        if (membership != AdminMembershipState.NONE) {
+            Spacer(Modifier.height(dimen(R.dimen.space_12)))
+            EduCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = if (membership == AdminMembershipState.LEFT) {
+                    EduTheme.colors.dangerTint
+                } else {
+                    EduTheme.colors.successTint
+                },
+                padding = dimen(R.dimen.dimen_20),
+            ) {
+                Text(
+                    text = stringResource(
+                        if (membership == AdminMembershipState.LEFT) {
+                            R.string.admin_membership_left
+                        } else {
+                            R.string.admin_membership_active
+                        },
+                    ),
+                    style = EduTheme.type.headline.copy(
+                        color = if (membership == AdminMembershipState.LEFT) {
+                            EduTheme.colors.dangerMuted
+                        } else {
+                            EduTheme.colors.success
+                        },
+                    ),
+                )
+                Spacer(Modifier.height(dimen(R.dimen.space_6)))
+                Text(
+                    text = stringResource(
+                        if (membership == AdminMembershipState.LEFT) {
+                            R.string.admin_membership_left_inactive_help
+                        } else {
+                            R.string.admin_membership_active_help
+                        },
+                    ),
+                    style = EduTheme.type.bodySmall.copy(
+                        color = if (membership == AdminMembershipState.LEFT) {
+                            EduTheme.colors.dangerMuted
+                        } else {
+                            EduTheme.colors.success
+                        },
+                    ),
+                )
+            }
+        }
+
         Spacer(Modifier.height(dimen(R.dimen.space_16)))
         NoticeCard(
             text = stringResource(R.string.admin_inactive_notice),
             tone = TintTone.Primary,
         )
 
-        Spacer(Modifier.height(dimen(R.dimen.space_22)))
-        PrimaryButton(
-            text = stringResource(R.string.admin_back_to_login),
-            onClick = onBack,
-        )
+        val errorText = error
+        if (errorText != null) {
+            Spacer(Modifier.height(dimen(R.dimen.space_12)))
+            NoticeCard(text = errorText, tone = TintTone.Danger)
+        }
+        val messageText = message
+        if (messageText != null) {
+            Spacer(Modifier.height(dimen(R.dimen.space_12)))
+            NoticeCard(text = messageText, tone = TintTone.Teal)
+        }
+
+        if (confirmingReactivate) {
+            Spacer(Modifier.height(dimen(R.dimen.space_20)))
+            TonePanel(
+                title = stringResource(R.string.admin_reactivate_confirm_title),
+                body = stringResource(R.string.admin_reactivate_confirm_body),
+                tone = TintTone.Primary,
+            )
+            Spacer(Modifier.height(dimen(R.dimen.space_12)))
+            SecondaryButton(
+                text = stringResource(R.string.admin_action_cancel),
+                onClick = { confirmingReactivate = false },
+                enabled = !isSaving,
+            )
+            Spacer(Modifier.height(dimen(R.dimen.space_10)))
+            PrimaryButton(
+                text = if (isSaving) {
+                    stringResource(R.string.admin_reactivating)
+                } else {
+                    stringResource(R.string.admin_reactivate_confirm_action)
+                },
+                onClick = onReactivate,
+                enabled = !isSaving,
+                loading = isSaving,
+            )
+        } else {
+            Spacer(Modifier.height(dimen(R.dimen.space_22)))
+            PrimaryButton(
+                text = stringResource(R.string.admin_reactivate_action),
+                onClick = { confirmingReactivate = true },
+                enabled = !isSaving,
+            )
+            Spacer(Modifier.height(dimen(R.dimen.space_10)))
+            SecondaryButton(
+                text = stringResource(R.string.admin_back_to_login),
+                onClick = onBack,
+                enabled = !isSaving,
+            )
+        }
     }
 }
 

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.mamay.eduvark_newrepo.domain.error.AppFailure
 import com.mamay.eduvark_newrepo.domain.model.AdminAccountStatus
 import com.mamay.eduvark_newrepo.domain.model.AdminUser
+import com.mamay.eduvark_newrepo.domain.model.AdminUserPage
 import com.mamay.eduvark_newrepo.domain.model.UserRole
 import com.mamay.eduvark_newrepo.domain.usecase.ListAdminUsersUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,6 +18,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+private const val DEFAULT_PAGE_SIZE = 20
+private const val MAX_PAGE_CLAMP_ATTEMPTS = 3
 
 data class AdminUsersUiState(
     val isLoading: Boolean = true,
@@ -59,13 +63,34 @@ class AdminUsersViewModel @Inject constructor(
         }
         request = viewModelScope.launch {
             try {
-                val result = listAdminUsersUseCase(
-                    query = criteria.query.trim().ifBlank { null },
-                    role = criteria.roleFilter,
-                    status = criteria.statusFilter,
-                    page = page,
-                    pageSize = criteria.pageSize,
-                )
+                var targetPage = page.coerceAtLeast(1)
+                var result = fetchPage(criteria, targetPage)
+                var attempts = 0
+
+                // Deactivating/reactivating can shrink the last page while the
+                // Admin is on a detail screen. Refetch the last valid page
+                // instead of publishing an empty page and losing the filters.
+                // The loop is bounded: a server that keeps shrinking must not
+                // trap the UI in an endless refetch.
+                while (attempts < MAX_PAGE_CLAMP_ATTEMPTS) {
+                    ensureActive()
+                    val pageSize = effectivePageSize(result.pageSize, criteria.pageSize)
+                    val lastPage = lastPageFor(result.total, pageSize)
+                    if (targetPage <= lastPage) break
+                    targetPage = lastPage
+                    result = fetchPage(criteria, targetPage)
+                    attempts += 1
+                }
+
+                // After the bounded attempts, page 1 is the safe landing when
+                // the metadata is still inconsistent.
+                ensureActive()
+                val finalPageSize = effectivePageSize(result.pageSize, criteria.pageSize)
+                if (targetPage > lastPageFor(result.total, finalPageSize)) {
+                    targetPage = 1
+                    result = fetchPage(criteria, targetPage)
+                }
+
                 ensureActive()
                 _state.update {
                     it.copy(
@@ -73,8 +98,8 @@ class AdminUsersViewModel @Inject constructor(
                         isRefreshing = false,
                         users = result.items,
                         total = result.total,
-                        page = result.page,
-                        pageSize = result.pageSize,
+                        page = result.page.takeIf { value -> value > 0 } ?: targetPage,
+                        pageSize = effectivePageSize(result.pageSize, criteria.pageSize),
                     )
                 }
             } catch (cancel: CancellationException) {
@@ -93,6 +118,27 @@ class AdminUsersViewModel @Inject constructor(
         }
     }
 
+    private suspend fun fetchPage(
+        criteria: AdminUsersUiState,
+        page: Int,
+    ): AdminUserPage = listAdminUsersUseCase(
+        query = criteria.query.trim().ifBlank { null },
+        role = criteria.roleFilter,
+        status = criteria.statusFilter,
+        page = page,
+        pageSize = criteria.pageSize,
+    )
+
+    private fun effectivePageSize(resultPageSize: Int, requestedPageSize: Int): Int =
+        when {
+            resultPageSize > 0 -> resultPageSize
+            requestedPageSize > 0 -> requestedPageSize
+            else -> DEFAULT_PAGE_SIZE
+        }
+
+    private fun lastPageFor(total: Int, pageSize: Int): Int =
+        if (total <= 0) 1 else ((total - 1) / pageSize) + 1
+
     fun search(query: String) {
         if (_state.value.query == query) return
         _state.update { it.copy(query = query, page = 1, users = emptyList(), total = 0) }
@@ -110,6 +156,7 @@ class AdminUsersViewModel @Inject constructor(
 
     fun nextPage() {
         val current = _state.value
+        if (current.pageSize <= 0) return
         if (current.page * current.pageSize < current.total) load(current.page + 1)
     }
 
