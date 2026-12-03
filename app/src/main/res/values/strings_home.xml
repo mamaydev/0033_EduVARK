@@ -8,7 +8,7 @@
     <string name="home_top_bar_logout_desc">Keluar dari akun</string>
     <string name="home_error_session_missing">Sesi tidak ditemukan.</string>
     <string name="home_logout_dialog_title">Keluar dari akun?</string>
-    <string name="home_logout_dialog_message">Sesi belajar akan diakhiri dan pilihan VARK aktif dihapus. Kamu perlu masuk kembali untuk melanjutkan.</string>
+    <string name="home_logout_dialog_message">Sesi belajar akan diakhiri. Preferensi VARK tetap tersimpan di akun. Kamu perlu masuk kembali untuk melanjutkan.</string>
     <string name="home_logout_confirm">Ya, keluar</string>
     <string name="home_cancel">Batal</string>
     <string name="home_greeting">Selamat %1$s, %2$s</string>
@@ -24,7 +24,7 @@
     <string name="home_hero_eyebrow_student">IBD</string>
     <string name="home_hero_title_kinesthetic">Belajar melalui studi kasus.</string>
     <string name="home_class_name">Implementasi Basis Data</string>
-    <string name="home_hero_vark_locked">%1$s • Terkunci selama sesi</string>
+    <string name="home_hero_vark_preference">%1$s • Preferensi akun</string>
     <string name="home_vark_not_selected">VARK belum dipilih</string>
     <string name="home_vark_acronym">VARK</string>
     <string name="home_hero_kinesthetic_note">Jawaban teks. Satu kiriman final.</string>

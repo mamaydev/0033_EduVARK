@@ -61,6 +61,12 @@ class DeactivateAdminUserUseCase @Inject constructor(
     suspend operator fun invoke(userId: String) = repository.deactivateUser(userId)
 }
 
+class ReactivateAdminUserUseCase @Inject constructor(
+    private val repository: AdminRepository,
+) {
+    suspend operator fun invoke(userId: String): AdminUser = repository.reactivateUser(userId)
+}
+
 class UpdateEnrollmentUseCase @Inject constructor(
     private val repository: AdminRepository,
 ) {

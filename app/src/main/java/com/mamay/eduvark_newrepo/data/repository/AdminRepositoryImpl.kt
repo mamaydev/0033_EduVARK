@@ -106,6 +106,11 @@ class AdminRepositoryImpl @Inject constructor(
         response.toAppFailureOrNull(json)?.let { throw it }
     }
 
+    override suspend fun reactivateUser(userId: String): AdminUser {
+        val response = executor.execute { api.reactivateAdminUser(userId) }
+        return response.data?.toDomain() ?: throw AppFailure.Unknown
+    }
+
     override suspend fun updateEnrollment(
         enrollmentId: String,
         active: Boolean,

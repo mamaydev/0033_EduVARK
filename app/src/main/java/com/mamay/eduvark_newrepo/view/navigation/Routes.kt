@@ -5,6 +5,7 @@ object Routes {
     const val SERVER_SETTINGS = "server-settings"
     const val CHANGE_PASSWORD = "change-password"
     const val CHANGE_PASSWORD_SELF = "account/change-password"
+    const val ACCOUNT_VARK_PREFERENCE = "account/vark-preference"
     const val VARK = "vark"
     const val HOME = "home"
     const val ACCOUNT = "account"

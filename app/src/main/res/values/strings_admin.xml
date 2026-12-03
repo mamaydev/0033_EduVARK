@@ -102,4 +102,34 @@
     <string name="admin_temp_password_semantics">kata sandi sementara</string>
     <string name="admin_temp_password_confirm_semantics">konfirmasi kata sandi sementara</string>
     <string name="admin_save_temp_password">Simpan kata sandi sementara</string>
+
+    <!-- Admin — reactivation, membership, self-protection -->
+    <string name="admin_membership_label">Status keanggotaan</string>
+    <string name="admin_membership_active">Anggota kelas</string>
+    <string name="admin_membership_left">Dikeluarkan dari kelas</string>
+    <string name="admin_membership_active_help">Mahasiswa masih terdaftar pada kelas aktif.</string>
+    <string name="admin_membership_left_help">Akun tetap aktif dan boleh login, tetapi akses akademik kelas ditolak selama keanggotaan LEFT.</string>
+    <string name="admin_membership_left_inactive_help">Akun nonaktif dan dikeluarkan dari kelas. Login pulih saat akun diaktifkan kembali; akses akademik tetap mengikuti keanggotaan kelas.</string>
+    <string name="admin_account_membership">%1$s • %2$s</string>
+    <string name="admin_user_role_status_membership">%1$s • %2$s • %3$s</string>
+    <string name="admin_self_deactivate_blocked">Akun yang sedang Anda gunakan tidak dapat dinonaktifkan.</string>
+    <string name="admin_deactivate_unavailable">Penonaktifan tidak tersedia untuk akun ini.</string>
+    <string name="admin_deactivated_message">Akun dinonaktifkan dan sesi dicabut.</string>
+    <string name="admin_action_failed">Aksi gagal. Coba lagi.</string>
+    <string name="admin_reactivate_action">Aktifkan kembali akun</string>
+    <string name="admin_reactivate_confirm_title">Aktifkan kembali akun?</string>
+    <string name="admin_reactivate_confirm_body">Akun kembali dapat memulai login baru dengan kredensial yang berlaku. Sesi lama tetap berakhir dan tidak dihidupkan kembali.</string>
+    <string name="admin_reactivate_confirm_action">Ya, aktifkan kembali</string>
+    <string name="admin_reactivating">Mengaktifkan…</string>
+    <string name="admin_reactivated_message">Akun diaktifkan kembali. Sesi lama tetap berakhir; pengguna perlu login baru.</string>
+    <string name="admin_enrollment_left_message">Mahasiswa dikeluarkan dari kelas; histori tetap tersimpan.</string>
+    <string name="admin_enrollment_activated_message">Enrollment diaktifkan kembali.</string>
+
+    <!-- Admin — detail feedback and validation (r4, Indonesia-only) -->
+    <string name="admin_user_invalid" translatable="false">Pengguna tidak valid.</string>
+    <string name="admin_user_load_failed" translatable="false">Gagal memuat pengguna.</string>
+    <string name="admin_name_required" translatable="false">Nama wajib diisi.</string>
+    <string name="admin_profile_updated_message" translatable="false">Profil diperbarui. Perubahan role/identitas mencabut sesi pengguna.</string>
+    <string name="admin_password_min_length" translatable="false">Password sementara minimal 6 karakter.</string>
+    <string name="admin_password_reset_message" translatable="false">Password direset. Pengguna wajib mengganti password.</string>
 </resources>

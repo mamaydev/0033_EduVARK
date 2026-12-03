@@ -180,6 +180,9 @@ interface EduVarkApi {
     @POST("admin/users/{id}/deactivate")
     suspend fun deactivateAdminUser(@Path("id") userId: String): Response<Unit>
 
+    @POST("admin/users/{id}/reactivate")
+    suspend fun reactivateAdminUser(@Path("id") userId: String): AdminUserResponse
+
     @PATCH("admin/enrollments/{id}")
     suspend fun updateEnrollment(
         @Path("id") enrollmentId: String,

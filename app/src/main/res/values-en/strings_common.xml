@@ -87,24 +87,34 @@
     <string name="account_subtitle_student">Database Implementation</string>
     <string name="account_subtitle_admin">EduVARK administration space</string>
     <string name="account_active_status">%1$s • Active account</string>
-    <string name="account_session_eyebrow_vark">ACTIVE SESSION FORMAT</string>
-    <string name="account_session_title_student">%1$s • Locked</string>
-    <string name="account_session_body_student">To change your format, sign out and sign in again. Feedback from other categories is kept.</string>
+    <string name="account_session_eyebrow_vark">ACCOUNT VARK PREFERENCE</string>
+    <string name="account_session_title_student">%1$s • Account preference</string>
+    <string name="account_session_body_student">This preference is stored on your account and applies to this session and future sign-ins. You can change it at any time.</string>
     <string name="account_change_password">Change password</string>
+    <string name="account_change_vark">Change VARK preference</string>
     <string name="account_logout">Sign out</string>
-    <string name="account_logout_note">Signing out ends the session and the active VARK choice.</string>
+    <string name="account_logout_note">Signing out ends the session. Your VARK preference stays on the account.</string>
 
     <!-- VARK selection -->
-    <string name="vark_screen_title">Your learning format</string>
+    <string name="vark_screen_title">Choose your learning format</string>
     <string name="vark_step_eyebrow">Step 1 of 1</string>
-    <string name="vark_headline">Learn your way\ntoday.</string>
-    <string name="vark_intro">Choose one format for this session. VARK is an access preference, not a learning-style diagnosis.</string>
-    <string name="vark_locked_notice">Your choice is locked until you sign out. Sign in again to choose another format.</string>
-    <string name="vark_continue_with">Continue with %1$s</string>
+    <string name="vark_headline">Choose once,\nlearn your way.</string>
+    <string name="vark_intro">Choose one format for your account. The choice is stored and can be changed at any time from the Account tab. VARK is an access preference, not a learning-style diagnosis.</string>
+    <string name="vark_locked_notice">You only need to choose once. You can change this preference from the Account tab.</string>
+    <string name="vark_continue_with">Save and continue with %1$s</string>
     <string name="vark_select_first">Choose a format first</string>
     <string name="vark_label_aural">Aural (Audio)</string>
     <string name="vark_desc_visual">Video and diagrams to see the concept.</string>
     <string name="vark_desc_aural">Listen to explanations and recordings.</string>
     <string name="vark_desc_read_write">Read modules and summarize your understanding.</string>
     <string name="vark_desc_kinesthetic">Apply concepts through case studies.</string>
+
+    <!-- VARK account preference -->
+    <string name="vark_preference_title">VARK preference</string>
+    <string name="vark_preference_eyebrow">ACCOUNT PREFERENCE</string>
+    <string name="vark_preference_headline">Adjust how\nyou learn.</string>
+    <string name="vark_preference_intro">This preference applies to your account, not only this session. Materials and Home follow the new choice after saving.</string>
+    <string name="vark_preference_notice">Home reloads with the new preference. Your past feedback and scores stay stored.</string>
+    <string name="vark_preference_save">Save preference</string>
+    <string name="vark_preference_same">Choose a different format to save a change.</string>
 </resources>

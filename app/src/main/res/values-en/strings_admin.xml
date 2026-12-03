@@ -102,4 +102,26 @@
     <string name="admin_temp_password_semantics">temporary password</string>
     <string name="admin_temp_password_confirm_semantics">confirm temporary password</string>
     <string name="admin_save_temp_password">Save temporary password</string>
+
+    <!-- Admin — reactivation, membership, self-protection -->
+    <string name="admin_membership_label">Membership status</string>
+    <string name="admin_membership_active">Class member</string>
+    <string name="admin_membership_left">Removed from class</string>
+    <string name="admin_membership_active_help">The student is still enrolled in the active class.</string>
+    <string name="admin_membership_left_help">The account stays active and may sign in, but class academic access is denied while membership is LEFT.</string>
+    <string name="admin_membership_left_inactive_help">The account is inactive and removed from the class. Sign-in returns when the account is reactivated; academic access still follows class membership.</string>
+    <string name="admin_account_membership">%1$s • %2$s</string>
+    <string name="admin_user_role_status_membership">%1$s • %2$s • %3$s</string>
+    <string name="admin_self_deactivate_blocked">The account you are signed in with cannot be deactivated.</string>
+    <string name="admin_deactivate_unavailable">Deactivation is not available for this account.</string>
+    <string name="admin_deactivated_message">Account deactivated and its sessions revoked.</string>
+    <string name="admin_action_failed">Action failed. Try again.</string>
+    <string name="admin_reactivate_action">Reactivate account</string>
+    <string name="admin_reactivate_confirm_title">Reactivate this account?</string>
+    <string name="admin_reactivate_confirm_body">The account can start a new login again with its valid credentials. Old sessions stay ended and are not revived.</string>
+    <string name="admin_reactivate_confirm_action">Yes, reactivate</string>
+    <string name="admin_reactivating">Reactivating…</string>
+    <string name="admin_reactivated_message">Account reactivated. Old sessions stay ended; the user needs a new login.</string>
+    <string name="admin_enrollment_left_message">Student removed from the class; history is retained.</string>
+    <string name="admin_enrollment_activated_message">Enrollment reactivated.</string>
 </resources>

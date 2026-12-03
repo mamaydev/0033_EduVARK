@@ -42,6 +42,7 @@ fun AccountScreen(
     onLoggedOut: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenChangePassword: () -> Unit = {},
+    onOpenVarkPreference: () -> Unit = {},
     onOpenServerSettings: () -> Unit = {},
     viewModel: AccountViewModel = hiltViewModel(),
 ) {
@@ -130,6 +131,13 @@ fun AccountScreen(
                     Spacer(Modifier.height(dimen(R.dimen.space_20)))
                 }
 
+                if (user.role == UserRole.STUDENT) {
+                    SecondaryButton(
+                        text = stringResource(R.string.account_change_vark),
+                        onClick = onOpenVarkPreference,
+                    )
+                    Spacer(Modifier.height(dimen(R.dimen.space_10)))
+                }
                 SecondaryButton(
                     text = stringResource(R.string.account_change_password),
                     onClick = onOpenChangePassword,

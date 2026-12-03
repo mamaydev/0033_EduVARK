@@ -224,7 +224,7 @@ private fun StudentHome(state: HomeUiState, onOpenTopics: () -> Unit) {
         )
         Spacer(Modifier.height(dimen(R.dimen.space_10)))
         Text(
-            text = stringResource(R.string.home_hero_vark_locked, varkLabel),
+            text = stringResource(R.string.home_hero_vark_preference, varkLabel),
             style = EduTheme.type.bodySmall.copy(color = EduTheme.colors.onBrand),
         )
         if (kinesthetic) {

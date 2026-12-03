@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -110,7 +111,7 @@ fun VarkSelectionScreen(
 }
 
 @Composable
-private fun VarkOptionCard(
+internal fun VarkOptionCard(
     vark: VarkType,
     selected: Boolean,
     enabled: Boolean,
@@ -121,6 +122,7 @@ private fun VarkOptionCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .testTag("vark-option-" + vark.wireValue)
             .clip(shape)
             .background(
                 if (selected) EduTheme.colors.lime else EduTheme.colors.surface,
