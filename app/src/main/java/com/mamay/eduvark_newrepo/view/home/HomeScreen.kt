@@ -120,7 +120,7 @@ fun HomeScreen(
             ) {
                 ErrorBlock(
                     message = state.error ?: stringResource(R.string.home_error_session_missing),
-                    onRetry = viewModel::load,
+                    onRetry = viewModel::retry,
                 )
             }
 

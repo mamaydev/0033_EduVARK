@@ -66,7 +66,10 @@ fun AdminUsersScreen(
     var query by rememberSaveable { mutableStateOf(viewModel.state.value.query) }
 
     LifecycleResumeEffect(Unit) {
-        viewModel.load()
+        // First composition loads; later resumes refresh only when a mutation
+        // advanced the cache generation. Visiting a detail screen must not
+        // reload the whole list.
+        viewModel.revalidate()
         onPauseOrDispose { }
     }
 
@@ -155,7 +158,7 @@ fun AdminUsersScreen(
                 error != null && state.users.isEmpty() -> {
                     ErrorBlock(
                         message = error,
-                        onRetry = { viewModel.load() },
+                        onRetry = { viewModel.retry() },
                     )
                 }
 

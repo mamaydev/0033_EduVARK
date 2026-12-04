@@ -1,5 +1,6 @@
 package com.mamay.eduvark_newrepo.view.admin.users
 
+import com.mamay.eduvark_newrepo.core.session.SessionDataCache
 import com.mamay.eduvark_newrepo.domain.model.AdminAccountStatus
 import com.mamay.eduvark_newrepo.domain.model.AdminUser
 import com.mamay.eduvark_newrepo.domain.model.AdminUserPage
@@ -44,7 +45,7 @@ class AdminUsersViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val repo = FakeListRepository(total = 1)
-            val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo))
+            val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo, SessionDataCache()))
             runCurrent()
 
             viewModel.search("budi")
@@ -61,8 +62,11 @@ class AdminUsersViewModelTest {
             assertEquals(AdminAccountStatus.ACTIVE, viewModel.state.value.statusFilter)
             assertTrue(viewModel.state.value.users.isNotEmpty())
 
+            // Page 1 is served from the session cache written by setFilters, so
+            // the last network call stays page 3 while the UI lands on page 1.
+            assertEquals(listOf(1, 1, 3), repo.calls.map { it.page })
             val last = repo.calls.last()
-            assertEquals(1, last.page)
+            assertEquals(3, last.page)
             assertEquals("budi", last.query)
             assertEquals(UserRole.STUDENT, last.role)
             assertEquals(AdminAccountStatus.ACTIVE, last.status)
@@ -76,7 +80,7 @@ class AdminUsersViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val repo = FakeListRepository(total = 21)
-            val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo))
+            val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo, SessionDataCache()))
             runCurrent()
 
             viewModel.load(2)
@@ -101,7 +105,7 @@ class AdminUsersViewModelTest {
                     else -> adminPage(page = 1, total = 5, items = listOf(user))
                 }
             }
-            val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo))
+            val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo, SessionDataCache()))
             runCurrent()
 
             viewModel.search("budi")
@@ -117,7 +121,9 @@ class AdminUsersViewModelTest {
             assertEquals("budi", viewModel.state.value.query)
             assertEquals(UserRole.STUDENT, viewModel.state.value.roleFilter)
             assertEquals(AdminAccountStatus.ACTIVE, viewModel.state.value.statusFilter)
-            assertEquals(listOf(5, 2, 1), repo.calls.map { it.page })
+            // The final fallback to page 1 is served from the cache written by
+            // setFilters, so only the two shrinking pages hit the network.
+            assertEquals(listOf(5, 2), repo.calls.map { it.page })
             assertTrue(viewModel.state.value.users.isNotEmpty())
         } finally {
             Dispatchers.resetMain()
@@ -131,7 +137,7 @@ class AdminUsersViewModelTest {
             val repo = PageAwareRepository { page ->
                 adminPage(page = page, total = 0, items = emptyList())
             }
-            val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo))
+            val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo, SessionDataCache()))
             runCurrent()
 
             repo.calls.clear()
@@ -158,7 +164,7 @@ class AdminUsersViewModelTest {
                     items = if (page == 1) listOf(user) else emptyList(),
                 )
             }
-            val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo))
+            val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo, SessionDataCache()))
             runCurrent()
 
             repo.calls.clear()
@@ -178,7 +184,7 @@ class AdminUsersViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val repo = GatedListRepository(user)
-            val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo))
+            val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo, SessionDataCache()))
             runCurrent()
 
             viewModel.load(1)
@@ -209,13 +215,44 @@ class AdminUsersViewModelTest {
             val repo = PageAwareRepository { page ->
                 adminPage(page = page, total = ordered.size, items = ordered)
             }
-            val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo))
+            val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo, SessionDataCache()))
             runCurrent()
 
             viewModel.load(1)
             runCurrent()
 
             assertEquals(listOf("C", "A", "B"), viewModel.state.value.users.map { it.fullName })
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun resumeRevalidatesOnlyAfterAMutation() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val repo = PageAwareRepository { page ->
+                adminPage(page = page, total = 1, items = listOf(user))
+            }
+            val cache = SessionDataCache()
+            val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo, cache))
+
+            viewModel.revalidate()
+            runCurrent()
+            assertEquals(1, repo.calls.size)
+
+            // Returning from a detail screen that changed nothing must not
+            // reload the whole list.
+            viewModel.revalidate()
+            runCurrent()
+            assertEquals(1, repo.calls.size)
+
+            // create/edit/deactivate invalidate the session cache; the next
+            // resume reloads once with the current query and filters.
+            cache.invalidateAll()
+            viewModel.revalidate()
+            runCurrent()
+            assertEquals(2, repo.calls.size)
         } finally {
             Dispatchers.resetMain()
         }

@@ -41,11 +41,13 @@ class StudentTopicsViewModel @Inject constructor(
         load()
     }
 
-    fun load() = fetch(showFullLoading = true)
+    fun load() = fetch(showFullLoading = true, forceRefresh = false)
 
-    fun refresh() = fetch(showFullLoading = false)
+    fun refresh() = fetch(showFullLoading = false, forceRefresh = true)
 
-    private fun fetch(showFullLoading: Boolean) {
+    fun retry() = fetch(showFullLoading = true, forceRefresh = true)
+
+    private fun fetch(showFullLoading: Boolean, forceRefresh: Boolean) {
         if (requestInFlight) return
         requestInFlight = true
         viewModelScope.launch {
@@ -57,9 +59,9 @@ class StudentTopicsViewModel @Inject constructor(
                 }
             }
             try {
-                val topics = getTopicsUseCase()
+                val topics = getTopicsUseCase(forceRefresh = forceRefresh)
                 currentCoroutineContext().ensureActive()
-                val user = getMeUseCase()
+                val user = getMeUseCase(forceRefresh = forceRefresh)
                 currentCoroutineContext().ensureActive()
                 _state.update {
                     it.copy(

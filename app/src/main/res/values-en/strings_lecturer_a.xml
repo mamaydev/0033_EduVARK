@@ -175,8 +175,12 @@
     <string name="lec_hub_status_create_case">Create case study</string>
     <string name="lec_hub_status_submissions">%1$d submissions</string>
     <string name="lec_hub_status_no_submissions">No submissions yet</string>
+    <string name="lec_hub_status_case_loading">Loading case…</string>
+    <string name="lec_hub_status_case_error">Couldn\'t load case</string>
     <string name="lec_hub_status_analytics">Open analytics</string>
     <string name="lec_hub_meta_case">Kinesthetic case study • final grade</string>
+    <string name="lec_hub_meta_case_loading">Checking the case study…</string>
+    <string name="lec_hub_meta_case_error">Tap to try again.</string>
     <string name="lec_hub_meta_no_case">This topic has no case study yet. Tap to create one.</string>
     <string name="lec_hub_meta_analytics">V/A/R feedback and Kinesthetic grades</string>
 

@@ -64,7 +64,7 @@ fun AccountScreen(
             user == null -> Column(Modifier.padding(padding).padding(dimen(R.dimen.space_24))) {
                 ErrorBlock(
                     message = state.error ?: stringResource(R.string.account_not_found),
-                    onRetry = viewModel::load,
+                    onRetry = viewModel::retry,
                 )
             }
 

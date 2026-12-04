@@ -1,6 +1,7 @@
 package com.mamay.eduvark_newrepo.view.student.cases
 
 import androidx.lifecycle.SavedStateHandle
+import com.mamay.eduvark_newrepo.core.session.SessionDataCache
 import com.mamay.eduvark_newrepo.domain.error.AppFailure
 import com.mamay.eduvark_newrepo.domain.model.CaseStudy
 import com.mamay.eduvark_newrepo.domain.model.Material
@@ -147,6 +148,7 @@ class StudentCaseViewModelTest {
         val cases = object : CaseRepository by unused<CaseRepository>() {
             override suspend fun getStudentCase(topicId: String) = loadCase()
         }
+        val cache = SessionDataCache()
         val topics = object : TopicRepository by unused<TopicRepository>() {
             override suspend fun getTopic(topicId: String) =
                 Topic(topicId, "Topic", null, 1, TopicStatus.PUBLISHED, true)
@@ -155,10 +157,10 @@ class StudentCaseViewModelTest {
         }
         return StudentCaseViewModel(
             SavedStateHandle(mapOf("topicId" to "topic")),
-            GetStudentCaseUseCase(cases),
+            GetStudentCaseUseCase(cases, cache),
             GetTopicUseCase(topics),
             GetMaterialsUseCase(topics),
-            SubmitCaseUseCase(cases),
+            SubmitCaseUseCase(cases, cache),
             DownloadMaterialContentUseCase(unused()),
             GetMaterialLinkTargetUseCase(topics),
             unused(),

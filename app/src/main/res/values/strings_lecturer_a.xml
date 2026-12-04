@@ -193,8 +193,12 @@
     <string name="lec_hub_status_create_case">Buat studi kasus</string>
     <string name="lec_hub_status_submissions">%1$d pengumpulan</string>
     <string name="lec_hub_status_no_submissions">Belum ada pengumpulan</string>
+    <string name="lec_hub_status_case_loading">Memuat kasus…</string>
+    <string name="lec_hub_status_case_error">Gagal memuat kasus</string>
     <string name="lec_hub_status_analytics">Buka analitik</string>
     <string name="lec_hub_meta_case">Studi kasus Kinesthetic • nilai final</string>
+    <string name="lec_hub_meta_case_loading">Sedang memeriksa studi kasus…</string>
+    <string name="lec_hub_meta_case_error">Ketuk untuk mencoba lagi.</string>
     <string name="lec_hub_meta_no_case">Topik ini belum punya studi kasus. Ketuk untuk membuat.</string>
     <string name="lec_hub_meta_analytics">Feedback V/A/R dan nilai Kinesthetic</string>
 

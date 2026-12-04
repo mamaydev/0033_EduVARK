@@ -1,5 +1,6 @@
 package com.mamay.eduvark_newrepo.view.auth
 
+import com.mamay.eduvark_newrepo.core.session.SessionDataCache
 import com.mamay.eduvark_newrepo.domain.error.AppFailure
 import com.mamay.eduvark_newrepo.domain.model.VarkType
 import com.mamay.eduvark_newrepo.domain.repository.AuthRepository
@@ -93,6 +94,10 @@ class ChangePasswordViewModelTest {
 
             private fun unexpected(): Nothing = throw AssertionError("Unexpected auth operation")
         }
-        return ChangePasswordViewModel(ChangePasswordUseCase(repository), LogoutUseCase(repository))
+        val cache = SessionDataCache()
+        return ChangePasswordViewModel(
+            ChangePasswordUseCase(repository, cache),
+            LogoutUseCase(repository, cache),
+        )
     }
 }

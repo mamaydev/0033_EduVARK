@@ -3,6 +3,7 @@ package com.mamay.eduvark_newrepo.view.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import com.mamay.eduvark_newrepo.core.session.SessionDataCache
 import com.mamay.eduvark_newrepo.domain.error.AppFailure
 import com.mamay.eduvark_newrepo.domain.model.Topic
 import com.mamay.eduvark_newrepo.domain.model.TopicStatus
@@ -168,13 +169,14 @@ class HomeSessionIsolationTest {
         }
 
     private fun homeViewModel(topics: TopicRepository, auth: AuthRepository): HomeViewModel {
+        val cache = SessionDataCache()
         return HomeViewModel(
-            GetMeUseCase(auth),
-            LogoutUseCase(auth),
-            GetTopicsUseCase(topics),
-            GetStudentDashboardUseCase(topics),
-            ListAdminUsersUseCase(unused<AdminRepository>()),
-            GetStudentCaseUseCase(unused<CaseRepository>()),
+            GetMeUseCase(auth, cache),
+            LogoutUseCase(auth, cache),
+            GetTopicsUseCase(topics, cache),
+            GetStudentDashboardUseCase(topics, cache),
+            ListAdminUsersUseCase(unused<AdminRepository>(), cache),
+            GetStudentCaseUseCase(unused<CaseRepository>(), cache),
         )
     }
 

@@ -18,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.mamay.eduvark_newrepo.R
 import com.mamay.eduvark_newrepo.core.datastore.SessionSnapshot
+import com.mamay.eduvark_newrepo.core.session.SessionDataCache
 import com.mamay.eduvark_newrepo.domain.model.AdminAccountStatus
 import com.mamay.eduvark_newrepo.domain.model.AdminUser
 import com.mamay.eduvark_newrepo.domain.model.AdminUserPage
@@ -139,14 +140,15 @@ class AdminUserNavWiringInstrumentedTest {
         targetId: String,
         repo: FakeAdminRepository,
     ) {
+        val cache = SessionDataCache()
         val viewModel = AdminUserDetailViewModel(
             savedStateHandle = SavedStateHandle(mapOf("userId" to targetId)),
             getAdminUserUseCase = GetAdminUserUseCase(repo),
-            updateAdminUserUseCase = UpdateAdminUserUseCase(repo),
-            resetAdminPasswordUseCase = ResetAdminPasswordUseCase(repo),
-            deactivateAdminUserUseCase = DeactivateAdminUserUseCase(repo),
-            reactivateAdminUserUseCase = ReactivateAdminUserUseCase(repo),
-            updateEnrollmentUseCase = UpdateEnrollmentUseCase(repo),
+            updateAdminUserUseCase = UpdateAdminUserUseCase(repo, cache),
+            resetAdminPasswordUseCase = ResetAdminPasswordUseCase(repo, cache),
+            deactivateAdminUserUseCase = DeactivateAdminUserUseCase(repo, cache),
+            reactivateAdminUserUseCase = ReactivateAdminUserUseCase(repo, cache),
+            updateEnrollmentUseCase = UpdateEnrollmentUseCase(repo, cache),
         )
         compose.setContent {
             EduVarkTheme {

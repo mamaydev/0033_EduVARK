@@ -22,6 +22,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -52,6 +53,9 @@ import com.mamay.eduvark_newrepo.view.lecturer.hub.LecturerHubMode
 import com.mamay.eduvark_newrepo.view.lecturer.hub.LecturerHubScreen
 import com.mamay.eduvark_newrepo.view.lecturer.materials.LecturerMaterialsScreen
 import com.mamay.eduvark_newrepo.view.lecturer.topics.LecturerTopicsScreen
+import com.mamay.eduvark_newrepo.view.preparation.SessionPreparationScreen
+import com.mamay.eduvark_newrepo.view.preparation.SessionPreparationUiState
+import com.mamay.eduvark_newrepo.view.preparation.SessionPreparationViewModel
 import com.mamay.eduvark_newrepo.view.student.cases.StudentCaseScreen
 import com.mamay.eduvark_newrepo.view.student.materials.StudentMaterialsScreen
 import com.mamay.eduvark_newrepo.view.student.topics.StudentTopicsScreen
@@ -89,10 +93,73 @@ internal fun EduVarkApp(
         Box(modifier = Modifier.fillMaxSize().testTag(SESSION_LOADING_TEST_TAG))
         return
     }
+
     val owner = SessionNavOwner.from(session)
+    // The preparation ViewModel is Activity-scoped on purpose: a configuration
+    // change must not repeat the one preparation per session owner. The
+    // instrumentation destination seam bypasses Hilt and this gate.
+    val preparationViewModel: SessionPreparationViewModel? =
+        if (destinationOverride == null) hiltViewModel() else null
+    val preparationState: SessionPreparationUiState? =
+        if (preparationViewModel != null) {
+            val state by preparationViewModel.state.collectAsStateWithLifecycle()
+            state
+        } else {
+            null
+        }
+
+    LaunchedEffect(session, preparationViewModel) {
+        val viewModel = preparationViewModel ?: return@LaunchedEffect
+        when (session) {
+            SessionSnapshot.Loading -> Unit
+            is SessionSnapshot.Ended -> viewModel.onSessionEnded()
+            is SessionSnapshot.Active -> {
+                if (owner.startRoute == Routes.HOME && owner.role != null) {
+                    viewModel.prepare(
+                        ownerKey = owner.key,
+                        role = owner.role,
+                        activeVark = session.activeVark,
+                    )
+                }
+            }
+        }
+    }
+
+    if (
+        shouldShowSessionPreparation(
+            session = session,
+            startRoute = owner.startRoute,
+            ownerKey = owner.key,
+            hasDestinationOverride = destinationOverride != null,
+            state = preparationState,
+        )
+    ) {
+        SessionPreparationScreen()
+        return
+    }
+
     key(owner.key) {
         SessionOwnedShell(owner = owner, destinationOverride = destinationOverride)
     }
+}
+
+/**
+ * The loading screen covers only an active session whose first shell screen is
+ * HOME. The password and VARK gates keep their own screens, and an ended or
+ * loading snapshot never reaches this gate. Preparation is complete only for
+ * the same owner key, so an owner change starts a fresh preparation.
+ */
+internal fun shouldShowSessionPreparation(
+    session: SessionSnapshot,
+    startRoute: String,
+    ownerKey: String,
+    hasDestinationOverride: Boolean,
+    state: SessionPreparationUiState?,
+): Boolean {
+    if (hasDestinationOverride) return false
+    if (session !is SessionSnapshot.Active) return false
+    if (startRoute != Routes.HOME) return false
+    return state !is SessionPreparationUiState.Ready || state.ownerKey != ownerKey
 }
 
 internal data class SessionNavOwner(

@@ -98,11 +98,13 @@ class HomeViewModel @Inject constructor(
         load()
     }
 
-    fun load() = fetch(showFullLoading = true)
+    fun load() = fetch(showFullLoading = true, forceRefresh = false)
 
-    fun refresh() = fetch(showFullLoading = false)
+    fun refresh() = fetch(showFullLoading = false, forceRefresh = true)
 
-    private fun fetch(showFullLoading: Boolean) {
+    fun retry() = fetch(showFullLoading = true, forceRefresh = true)
+
+    private fun fetch(showFullLoading: Boolean, forceRefresh: Boolean) {
         if (requestInFlight) return
         requestInFlight = true
         viewModelScope.launch {
@@ -124,12 +126,12 @@ class HomeViewModel @Inject constructor(
                 }
             }
             try {
-                val user = getMeUseCase()
+                val user = getMeUseCase(forceRefresh = forceRefresh)
                 currentCoroutineContext().ensureActive()
                 _state.update {
                     it.copy(user = user, isLoading = false, isRefreshing = false)
                 }
-                loadDashboardData(user)
+                loadDashboardData(user, forceRefresh)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: AppFailure) {
@@ -174,22 +176,24 @@ class HomeViewModel @Inject constructor(
      * Dashboard counters are a nice-to-have: a failure here must not block the
      * home screen, so each call is isolated.
      */
-    private suspend fun loadDashboardData(user: UserProfile) = coroutineScope {
+    private suspend fun loadDashboardData(user: UserProfile, forceRefresh: Boolean) = coroutineScope {
         if (user.role == UserRole.ADMIN) {
-            loadAdminDashboard()
+            loadAdminDashboard(forceRefresh)
         } else {
             async {
-                val result = runCatchingCancellable { getTopicsUseCase() }
+                val result = runCatchingCancellable { getTopicsUseCase(forceRefresh = forceRefresh) }
                 if (result.isSuccess) {
                     currentCoroutineContext().ensureActive()
                     val topics = result.getOrThrow()
                     _state.update { it.copy(topics = topics, casePreviews = emptyMap()) }
-                    loadCasePreviews(user, topics)
+                    loadCasePreviews(user, topics, forceRefresh)
                 }
             }
             if (user.role == UserRole.STUDENT) {
                 async {
-                    val result = runCatchingCancellable { getStudentDashboardUseCase() }
+                    val result = runCatchingCancellable {
+                        getStudentDashboardUseCase(forceRefresh = forceRefresh)
+                    }
                     if (result.isSuccess) {
                         currentCoroutineContext().ensureActive()
                         _state.update { it.copy(studentDashboard = result.getOrThrow()) }
@@ -200,15 +204,29 @@ class HomeViewModel @Inject constructor(
         Unit
     }
 
-    private suspend fun loadAdminDashboard() {
+    private suspend fun loadAdminDashboard(forceRefresh: Boolean) {
         val pageSize = 100
-        val firstPage = listAdminUsersUseCase(null, null, null, page = 1, pageSize = pageSize)
+        val firstPage = listAdminUsersUseCase(
+            query = null,
+            role = null,
+            status = null,
+            page = 1,
+            pageSize = pageSize,
+            forceRefresh = forceRefresh,
+        )
         val users = firstPage.items.toMutableList()
         var page = 1
 
         while (users.size < firstPage.total) {
             page += 1
-            val nextPage = listAdminUsersUseCase(null, null, null, page, pageSize)
+            val nextPage = listAdminUsersUseCase(
+                query = null,
+                role = null,
+                status = null,
+                page = page,
+                pageSize = pageSize,
+                forceRefresh = forceRefresh,
+            )
             if (nextPage.items.isEmpty() || nextPage.total != firstPage.total) {
                 throw AppFailure.Unknown
             }
@@ -228,14 +246,20 @@ class HomeViewModel @Inject constructor(
      * Kinetic students see the case state on the home cards. Only the two cards
      * that are actually rendered need the extra calls.
      */
-    private suspend fun loadCasePreviews(user: UserProfile, topics: List<Topic>) = coroutineScope {
+    private suspend fun loadCasePreviews(
+        user: UserProfile,
+        topics: List<Topic>,
+        forceRefresh: Boolean,
+    ) = coroutineScope {
         if (user.activeVark != VarkType.KINESTHETIC) return@coroutineScope
         val published = topics.filter { it.status == TopicStatus.PUBLISHED }
             .sortedBy { it.sortOrder }
             .take(2)
         published.filter { it.caseAvailable != false }.map { topic ->
             async {
-                val preview = runCatchingCancellable { getStudentCaseUseCase(topic.id) }.getOrNull()
+                val preview = runCatchingCancellable {
+                    getStudentCaseUseCase(topic.id, forceRefresh = forceRefresh)
+                }.getOrNull()
                     ?: return@async
                 currentCoroutineContext().ensureActive()
                 _state.update { state ->
