@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Starting window for API 24–30. It shows the same book as the Compose splash
+    at the same position, so there is no flat empty page before the first frame.
+    It reuses the canonical 288dp system-splash canvas from
+    ic_splash_system_icon so both API paths stay aligned.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/eduvark_page" />
+    <item
+        android:drawable="@drawable/ic_splash_system_icon"
+        android:width="288dp"
+        android:height="288dp"
+        android:gravity="center" />
+</layer-list>

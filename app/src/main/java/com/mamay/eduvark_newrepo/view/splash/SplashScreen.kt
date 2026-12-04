@@ -108,7 +108,7 @@ internal fun SplashScreen(modifier: Modifier = Modifier) {
             val logoGap = if (compact) dimen(R.dimen.space_16) else dimen(R.dimen.space_64)
             val taglineGap = if (compact) dimen(R.dimen.space_8) else dimen(R.dimen.space_24)
             val bottomPadding = if (compact) dimen(R.dimen.space_16) else dimen(R.dimen.size_72)
-            val groupOffset = if (compact) dimen(R.dimen.dimen_0) else -dimen(R.dimen.space_24)
+            val groupOffset = if (compact) dimen(R.dimen.dimen_0) else dimen(R.dimen.space_40)
 
             Column(
                 modifier = Modifier

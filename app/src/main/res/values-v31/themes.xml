@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-        Android 12+ system splash. The window background matches the Compose
-        splash and the animated icon is transparent, so there is no app-icon
-        flash between the platform splash and the Compose splash.
+        Android 12+ system splash. The background matches the Compose splash and
+        the animated icon is the same book, positioned so the hand-off to the
+        Compose splash does not jump or flash an empty page.
     -->
     <style name="Theme.EduVARK" parent="android:Theme.Material.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
-        <item name="android:windowBackground">@color/eduvark_page</item>
+        <item name="android:windowBackground">@drawable/splash_window_background</item>
         <item name="android:windowSplashScreenBackground">@color/eduvark_page</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_transparent</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_system_icon_art</item>
         <item name="android:windowSplashScreenAnimationDuration">0</item>
     </style>
 </resources>
