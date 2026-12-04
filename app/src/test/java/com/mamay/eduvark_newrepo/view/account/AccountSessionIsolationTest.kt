@@ -3,6 +3,7 @@ package com.mamay.eduvark_newrepo.view.account
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import com.mamay.eduvark_newrepo.core.session.SessionDataCache
 import com.mamay.eduvark_newrepo.domain.error.AppFailure
 import com.mamay.eduvark_newrepo.domain.model.UserProfile
 import com.mamay.eduvark_newrepo.domain.model.UserRole
@@ -143,7 +144,8 @@ class AccountSessionIsolationTest {
     }
 
     private fun attach(store: ViewModelStore, auth: AuthRepository): AccountViewModel {
-        val viewModel = AccountViewModel(GetMeUseCase(auth), LogoutUseCase(auth))
+        val cache = SessionDataCache()
+        val viewModel = AccountViewModel(GetMeUseCase(auth, cache), LogoutUseCase(auth, cache))
         ViewModelProvider(
             store,
             object : ViewModelProvider.Factory {

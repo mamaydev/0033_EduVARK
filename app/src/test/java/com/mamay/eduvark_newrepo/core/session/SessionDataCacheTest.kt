@@ -1,0 +1,173 @@
+package com.mamay.eduvark_newrepo.core.session
+
+import com.mamay.eduvark_newrepo.domain.model.CaseStudy
+import com.mamay.eduvark_newrepo.domain.model.SubmissionStatus
+import com.mamay.eduvark_newrepo.domain.model.Topic
+import com.mamay.eduvark_newrepo.domain.model.TopicStatus
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SessionDataCacheTest {
+
+    @Test
+    fun missingAndPresentNullAreDistinctForLecturerCases() {
+        val cache = SessionDataCache()
+
+        assertSame(CacheLookup.Missing, cache.lookupLecturerCase("topic"))
+
+        cache.putLecturerCase("topic", null)
+
+        val hit = cache.lookupLecturerCase("topic")
+        assertTrue(hit is CacheLookup.Present)
+        assertEquals(null, (hit as CacheLookup.Present).value)
+    }
+
+    @Test
+    fun getOrLoadLoadsOnceAndServesTheCachedValue() = runTest {
+        val cache = SessionDataCache()
+        var loads = 0
+
+        suspend fun topics(): List<Topic> = cache.getOrLoad(
+            key = "topics",
+            forceRefresh = false,
+            lookup = cache::lookupTopics,
+            store = cache::putTopics,
+            loader = {
+                loads += 1
+                delay(10)
+                listOf(topic("first"))
+            },
+        )
+
+        assertEquals(listOf(topic("first")), topics())
+        assertEquals(listOf(topic("first")), topics())
+        assertEquals(1, loads)
+        assertTrue(cache.lookupTopics() is CacheLookup.Present)
+    }
+
+    @Test
+    fun concurrentCallersForTheSameKeyShareOneLoad() = runTest {
+        val cache = SessionDataCache()
+        var loads = 0
+
+        val first = async { cachedTopics(cache) { loads += 1; delay(50) } }
+        val second = async { cachedTopics(cache) { loads += 1; delay(50) } }
+        runCurrent()
+
+        assertEquals(listOf(topic("shared")), first.await())
+        assertEquals(listOf(topic("shared")), second.await())
+        assertEquals(1, loads)
+    }
+
+    @Test
+    fun forceRefreshBypassesTheCachedValue() = runTest {
+        val cache = SessionDataCache()
+        var loads = 0
+        suspend fun topics(forceRefresh: Boolean): List<Topic> = cache.getOrLoad(
+            key = "topics",
+            forceRefresh = forceRefresh,
+            lookup = cache::lookupTopics,
+            store = cache::putTopics,
+            loader = {
+                loads += 1
+                listOf(topic("v$loads"))
+            },
+        )
+
+        assertEquals(listOf(topic("v1")), topics(forceRefresh = false))
+        assertEquals(listOf(topic("v1")), topics(forceRefresh = false))
+
+        val refreshed = topics(forceRefresh = true)
+
+        assertEquals(listOf(topic("v2")), refreshed)
+        assertEquals(2, loads)
+    }
+
+    @Test
+    fun invalidateAllAdvancesTheGenerationAndClearsValues() = runTest {
+        val cache = SessionDataCache()
+        cache.getOrLoad(
+            key = "topics",
+            forceRefresh = false,
+            lookup = cache::lookupTopics,
+            store = cache::putTopics,
+            loader = { emptyList() },
+        )
+        val before = cache.currentGeneration()
+
+        cache.invalidateAll()
+
+        assertEquals(before + 1, cache.currentGeneration())
+        assertSame(CacheLookup.Missing, cache.lookupTopics())
+    }
+
+    @Test
+    fun aLoadThatFinishesAfterInvalidationDoesNotResurrectData() = runTest {
+        val cache = SessionDataCache()
+        val gate = CompletableDeferred<CaseStudy>()
+        val case = caseStudy("topic")
+
+        val job = launch {
+            cache.getOrLoad<CaseStudy>(
+                key = "student-case:topic",
+                forceRefresh = false,
+                lookup = { cache.lookupStudentCase("topic") },
+                store = { cache.putStudentCase("topic", it) },
+                loader = { gate.await() },
+            )
+        }
+        runCurrent()
+
+        cache.invalidateAll()
+        gate.complete(case)
+        job.join()
+
+        assertSame(CacheLookup.Missing, cache.lookupStudentCase("topic"))
+    }
+
+    private suspend fun cachedTopics(
+        cache: SessionDataCache,
+        loader: suspend () -> Unit,
+    ): List<Topic> = cache.getOrLoad(
+        key = "topics",
+        forceRefresh = false,
+        lookup = cache::lookupTopics,
+        store = cache::putTopics,
+        loader = {
+            loader()
+            listOf(topic("shared"))
+        },
+    )
+
+    private fun topic(title: String) = Topic(
+        id = title,
+        title = title,
+        description = null,
+        sortOrder = 1,
+        status = TopicStatus.PUBLISHED,
+        materialAvailable = true,
+    )
+
+    private fun caseStudy(topicId: String) = CaseStudy(
+        id = "case-$topicId",
+        topicId = topicId,
+        theory = null,
+        instructions = "Instructions",
+        deadlineAt = "2026-12-31T17:00:00.000Z",
+        deadlineWib = "2026-12-31 24:00",
+        status = SubmissionStatus.BELUM_MENGUMPULKAN,
+        submittedAt = null,
+        score = null,
+        comment = null,
+    )
+}

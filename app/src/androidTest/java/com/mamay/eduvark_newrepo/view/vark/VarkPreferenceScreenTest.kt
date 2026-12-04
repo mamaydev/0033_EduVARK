@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.mamay.eduvark_newrepo.core.session.SessionDataCache
 import com.mamay.eduvark_newrepo.domain.error.AppFailure
 import com.mamay.eduvark_newrepo.domain.model.AuthSession
 import com.mamay.eduvark_newrepo.domain.model.UserProfile
@@ -29,7 +30,7 @@ class VarkPreferenceScreenTest {
     @Test
     fun preselectsCurrentPreferenceAndSavesAChangedChoice() {
         val repository = FakeAuthRepository()
-        val viewModel = VarkSelectionViewModel(SelectVarkUseCase(repository))
+        val viewModel = VarkSelectionViewModel(SelectVarkUseCase(repository, SessionDataCache()))
         var saved = false
         compose.setContent {
             EduVarkTheme {
@@ -56,7 +57,7 @@ class VarkPreferenceScreenTest {
         val repository = FakeAuthRepository(
             failure = AppFailure.Api("FORBIDDEN", "Hanya mahasiswa yang memilih VARK.", 403),
         )
-        val viewModel = VarkSelectionViewModel(SelectVarkUseCase(repository))
+        val viewModel = VarkSelectionViewModel(SelectVarkUseCase(repository, SessionDataCache()))
         var saved = false
         compose.setContent {
             EduVarkTheme {

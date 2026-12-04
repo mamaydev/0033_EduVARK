@@ -3,6 +3,7 @@ package com.mamay.eduvark_newrepo.view.student.topics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import com.mamay.eduvark_newrepo.core.session.SessionDataCache
 import com.mamay.eduvark_newrepo.domain.error.AppFailure
 import com.mamay.eduvark_newrepo.domain.model.Topic
 import com.mamay.eduvark_newrepo.domain.model.TopicStatus
@@ -163,9 +164,10 @@ class StudentTopicsSessionIsolationTest {
         val auth = object : AuthRepository by unused<AuthRepository>() {
             override suspend fun me(): UserProfile = profile
         }
+        val cache = SessionDataCache()
         return StudentTopicsViewModel(
-            GetTopicsUseCase(topics),
-            GetMeUseCase(auth),
+            GetTopicsUseCase(topics, cache),
+            GetMeUseCase(auth, cache),
         )
     }
 

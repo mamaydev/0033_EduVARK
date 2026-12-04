@@ -21,6 +21,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.mamay.eduvark_newrepo.R
+import com.mamay.eduvark_newrepo.core.session.SessionDataCache
 import com.mamay.eduvark_newrepo.domain.error.AppFailure
 import com.mamay.eduvark_newrepo.domain.model.AdminAccountStatus
 import com.mamay.eduvark_newrepo.domain.model.AdminUser
@@ -250,7 +251,7 @@ class AdminUserScreensInstrumentedTest {
         compose.onNodeWithText(string(R.string.admin_enrollment_left_message)).assertExists()
 
         // The list ViewModel reads the same repository state on its next load.
-        val list = AdminUsersViewModel(ListAdminUsersUseCase(repo))
+        val list = AdminUsersViewModel(ListAdminUsersUseCase(repo, SessionDataCache()))
         list.load()
         compose.waitForIdle()
         assertEquals(
@@ -311,7 +312,7 @@ class AdminUserScreensInstrumentedTest {
             activeLeft,
             users = listOf(activeLeft, inactiveLeft, activeMember),
         )
-        val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo))
+        val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repo, SessionDataCache()))
         viewModel.load()
         compose.setContent {
             EduVarkTheme {
@@ -340,8 +341,9 @@ class AdminUserScreensInstrumentedTest {
                 enrollmentStatus = EnrollmentStatus.ACTIVE,
             ),
         )
-        val list = AdminUsersViewModel(ListAdminUsersUseCase(repo))
-        val detail = detailViewModel(repo)
+        val cache = SessionDataCache()
+        val list = AdminUsersViewModel(ListAdminUsersUseCase(repo, cache))
+        val detail = detailViewModel(repo, cache)
         lateinit var navController: NavHostController
         compose.setContent {
             EduVarkTheme {
@@ -432,15 +434,18 @@ class AdminUserScreensInstrumentedTest {
         compose.waitForIdle()
     }
 
-    private fun detailViewModel(repo: FakeAdminRepository): AdminUserDetailViewModel =
+    private fun detailViewModel(
+        repo: FakeAdminRepository,
+        cache: SessionDataCache = SessionDataCache(),
+    ): AdminUserDetailViewModel =
         AdminUserDetailViewModel(
             savedStateHandle = SavedStateHandle(mapOf("userId" to repo.userId)),
             getAdminUserUseCase = GetAdminUserUseCase(repo),
-            updateAdminUserUseCase = UpdateAdminUserUseCase(repo),
-            resetAdminPasswordUseCase = ResetAdminPasswordUseCase(repo),
-            deactivateAdminUserUseCase = DeactivateAdminUserUseCase(repo),
-            reactivateAdminUserUseCase = ReactivateAdminUserUseCase(repo),
-            updateEnrollmentUseCase = UpdateEnrollmentUseCase(repo),
+            updateAdminUserUseCase = UpdateAdminUserUseCase(repo, cache),
+            resetAdminPasswordUseCase = ResetAdminPasswordUseCase(repo, cache),
+            deactivateAdminUserUseCase = DeactivateAdminUserUseCase(repo, cache),
+            reactivateAdminUserUseCase = ReactivateAdminUserUseCase(repo, cache),
+            updateEnrollmentUseCase = UpdateEnrollmentUseCase(repo, cache),
         )
 
     private fun adminUser(

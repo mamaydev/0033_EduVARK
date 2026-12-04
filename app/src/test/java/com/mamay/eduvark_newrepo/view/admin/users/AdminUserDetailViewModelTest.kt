@@ -2,6 +2,7 @@ package com.mamay.eduvark_newrepo.view.admin.users
 
 import androidx.lifecycle.SavedStateHandle
 import com.mamay.eduvark_newrepo.R
+import com.mamay.eduvark_newrepo.core.session.SessionDataCache
 import com.mamay.eduvark_newrepo.domain.error.AppFailure
 import com.mamay.eduvark_newrepo.domain.model.AdminAccountStatus
 import com.mamay.eduvark_newrepo.domain.model.AdminUser
@@ -404,16 +405,18 @@ class AdminUserDetailViewModelTest {
     private fun viewModel(
         repository: FakeAdminRepository,
         userId: String = repository.userId,
-    ): AdminUserDetailViewModel =
-        AdminUserDetailViewModel(
+    ): AdminUserDetailViewModel {
+        val cache = SessionDataCache()
+        return AdminUserDetailViewModel(
             savedStateHandle = SavedStateHandle(mapOf("userId" to userId)),
             getAdminUserUseCase = GetAdminUserUseCase(repository),
-            updateAdminUserUseCase = UpdateAdminUserUseCase(repository),
-            resetAdminPasswordUseCase = ResetAdminPasswordUseCase(repository),
-            deactivateAdminUserUseCase = DeactivateAdminUserUseCase(repository),
-            reactivateAdminUserUseCase = ReactivateAdminUserUseCase(repository),
-            updateEnrollmentUseCase = UpdateEnrollmentUseCase(repository),
+            updateAdminUserUseCase = UpdateAdminUserUseCase(repository, cache),
+            resetAdminPasswordUseCase = ResetAdminPasswordUseCase(repository, cache),
+            deactivateAdminUserUseCase = DeactivateAdminUserUseCase(repository, cache),
+            reactivateAdminUserUseCase = ReactivateAdminUserUseCase(repository, cache),
+            updateEnrollmentUseCase = UpdateEnrollmentUseCase(repository, cache),
         )
+    }
 
     private fun adminUser(
         id: String,

@@ -8,6 +8,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -26,6 +28,7 @@ import com.mamay.eduvark_newrepo.ui.components.TopicCard
 import com.mamay.eduvark_newrepo.ui.theme.EduTheme
 import com.mamay.eduvark_newrepo.R
 import com.mamay.eduvark_newrepo.ui.theme.dimen
+import kotlinx.coroutines.launch
 
 /** Which flow the shared lecturer hub is showing. */
 enum class LecturerHubMode { GRADING, ANALYTICS }
@@ -41,9 +44,10 @@ fun LecturerHubScreen(
     viewModel: LecturerHubViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) {
-        if (state.topics.isEmpty() && !state.isLoading) viewModel.load()
+    LaunchedEffect(mode) {
+        viewModel.start(mode)
     }
 
     val title = when (mode) {
@@ -65,7 +69,7 @@ fun LecturerHubScreen(
             state.isLoading -> LoadingBlock(Modifier.padding(padding))
 
             state.error != null -> Column(Modifier.padding(padding).padding(dimen(R.dimen.space_24))) {
-                ErrorBlock(message = state.error.orEmpty(), onRetry = viewModel::load)
+                ErrorBlock(message = state.error.orEmpty(), onRetry = viewModel::retry)
             }
 
             else -> EduPullToRefresh(
@@ -90,58 +94,97 @@ fun LecturerHubScreen(
                         title = stringResource(R.string.lec_hub_empty_title),
                         message = stringResource(R.string.lec_hub_empty_body),
                         actionLabel = stringResource(R.string.lec_hub_empty_action),
-                        onAction = viewModel::load,
+                        onAction = viewModel::retry,
                     )
                 } else {
                     state.topics.forEach { item ->
-                        val hasCase = item.caseId != null
-                        val card = when (mode) {
-                            LecturerHubMode.GRADING -> {
-                                val count = item.submissionCount
-                                when {
-                                    !hasCase -> stringResource(R.string.lec_hub_status_create_case) to TintTone.Neutral
-                                    count != null && count > 0 -> stringResource(
-                                        R.string.lec_hub_status_submissions,
-                                        count,
-                                    ) to TintTone.Teal
-                                    else -> stringResource(R.string.lec_hub_status_no_submissions) to TintTone.Neutral
-                                }
-                            }
+                        key(item.topic.id) {
+                            val hasCase = item.caseId != null
+                            val caseId = item.caseId
+                            val card = when (mode) {
+                                LecturerHubMode.GRADING -> {
+                                    val count = item.submissionCount
+                                    when {
+                                        item.caseLoading -> stringResource(
+                                            R.string.lec_hub_status_case_loading,
+                                        ) to TintTone.Neutral
 
-                            LecturerHubMode.ANALYTICS ->
-                                stringResource(R.string.lec_hub_status_analytics) to TintTone.Teal
-                        }
-                        TopicCard(
-                            orderLabel = stringResource(
-                                R.string.lec_hub_order,
-                                item.topic.sortOrder.toString().padStart(2, '0'),
-                                courseName,
-                            ),
-                            title = item.topic.title,
-                            meta = when (mode) {
-                                LecturerHubMode.GRADING ->
-                                    if (hasCase) {
-                                        stringResource(R.string.lec_hub_meta_case)
-                                    } else {
-                                        stringResource(R.string.lec_hub_meta_no_case)
+                                        item.caseError != null -> stringResource(
+                                            R.string.lec_hub_status_case_error,
+                                        ) to TintTone.Danger
+
+                                        !hasCase -> stringResource(
+                                            R.string.lec_hub_status_create_case,
+                                        ) to TintTone.Neutral
+
+                                        count != null && count > 0 -> stringResource(
+                                            R.string.lec_hub_status_submissions,
+                                            count,
+                                        ) to TintTone.Teal
+
+                                        else -> stringResource(
+                                            R.string.lec_hub_status_no_submissions,
+                                        ) to TintTone.Neutral
                                     }
+                                }
 
                                 LecturerHubMode.ANALYTICS ->
-                                    stringResource(R.string.lec_hub_meta_analytics)
-                            },
-                            status = card.first,
-                            statusTone = card.second,
-                            onClick = {
-                                when {
-                                    mode == LecturerHubMode.ANALYTICS ->
-                                        onOpenAnalytics(item.topic.id)
+                                    stringResource(R.string.lec_hub_status_analytics) to TintTone.Teal
+                            }
+                            TopicCard(
+                                orderLabel = stringResource(
+                                    R.string.lec_hub_order,
+                                    item.topic.sortOrder.toString().padStart(2, '0'),
+                                    courseName,
+                                ),
+                                title = item.topic.title,
+                                meta = when (mode) {
+                                    LecturerHubMode.GRADING -> when {
+                                        item.caseLoading ->
+                                            stringResource(R.string.lec_hub_meta_case_loading)
 
-                                    item.caseId != null -> onOpenSubmissions(item.caseId)
-                                    else -> onOpenCase(item.topic.id)
-                                }
-                            },
-                        )
-                        Spacer(Modifier.height(dimen(R.dimen.space_12)))
+                                        item.caseError != null ->
+                                            stringResource(R.string.lec_hub_meta_case_error)
+
+                                        hasCase -> stringResource(R.string.lec_hub_meta_case)
+                                        else -> stringResource(R.string.lec_hub_meta_no_case)
+                                    }
+
+                                    LecturerHubMode.ANALYTICS ->
+                                        stringResource(R.string.lec_hub_meta_analytics)
+                                },
+                                status = card.first,
+                                statusTone = card.second,
+                                onClick = {
+                                    when {
+                                        mode == LecturerHubMode.ANALYTICS ->
+                                            onOpenAnalytics(item.topic.id)
+
+                                        caseId != null -> onOpenSubmissions(caseId)
+
+                                        !item.caseLoading && item.caseError == null ->
+                                            onOpenCase(item.topic.id)
+
+                                        else -> scope.launch {
+                                            when (
+                                                val target = viewModel.resolveGradingTarget(
+                                                    item.topic.id,
+                                                )
+                                            ) {
+                                                is GradingNavigation.OpenCase ->
+                                                    onOpenCase(target.topicId)
+
+                                                is GradingNavigation.OpenSubmissions ->
+                                                    onOpenSubmissions(target.caseId)
+
+                                                GradingNavigation.Unavailable -> Unit
+                                            }
+                                        }
+                                    }
+                                },
+                            )
+                            Spacer(Modifier.height(dimen(R.dimen.space_12)))
+                        }
                     }
                 }
                 }

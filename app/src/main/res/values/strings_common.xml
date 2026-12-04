@@ -13,6 +13,9 @@
     <string name="common_stepper_increase">+</string>
     <string name="common_vark">VARK</string>
 
+    <!-- Session preparation (always Indonesian, even on an English locale) -->
+    <string name="session_preparing" translatable="false">Sedang mempersiapkan semuanya untukmu</string>
+
     <!-- Bottom navigation labels -->
     <string name="nav_beranda">Beranda</string>
     <string name="nav_topik">Topik</string>

@@ -37,11 +37,11 @@ class AccountViewModel @Inject constructor(
         load()
     }
 
-    fun load() {
+    fun load(forceRefresh: Boolean = false) {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null, loggedOut = false) }
             try {
-                val user = getMeUseCase()
+                val user = getMeUseCase(forceRefresh = forceRefresh)
                 currentCoroutineContext().ensureActive()
                 _state.update { it.copy(isLoading = false, user = user) }
             } catch (cancel: CancellationException) {
@@ -61,6 +61,8 @@ class AccountViewModel @Inject constructor(
             }
         }
     }
+
+    fun retry() = load(forceRefresh = true)
 
     fun logout() {
         viewModelScope.launch {

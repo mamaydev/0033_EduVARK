@@ -45,13 +45,34 @@ class AdminUsersViewModel @Inject constructor(
     val state: StateFlow<AdminUsersUiState> = _state.asStateFlow()
 
     private var request: Job? = null
+    private var loadedGeneration: Long = -1L
 
-    fun load(page: Int = _state.value.page) = fetch(page, showFullLoading = true)
+    fun load(page: Int = _state.value.page) =
+        fetch(page, showFullLoading = true, forceRefresh = false)
 
-    fun refresh() = fetch(_state.value.page, showFullLoading = false)
+    fun retry() = fetch(_state.value.page, showFullLoading = true, forceRefresh = true)
 
-    private fun fetch(page: Int, showFullLoading: Boolean) {
+    fun refresh() = fetch(_state.value.page, showFullLoading = false, forceRefresh = true)
+
+    /**
+     * Resume hook: reload only when the list has never loaded or a mutation has
+     * advanced the cache generation. A plain detail visit must not reload.
+     */
+    fun revalidate() {
+        if (request?.isActive == true) return
+        val generation = listAdminUsersUseCase.currentGeneration()
+        if (_state.value.users.isEmpty() || loadedGeneration != generation) {
+            fetch(
+                page = _state.value.page,
+                showFullLoading = _state.value.users.isEmpty(),
+                forceRefresh = false,
+            )
+        }
+    }
+
+    private fun fetch(page: Int, showFullLoading: Boolean, forceRefresh: Boolean) {
         request?.cancel()
+        val generationAtStart = listAdminUsersUseCase.currentGeneration()
         val criteria = _state.value
         _state.update {
             it.copy(
@@ -64,7 +85,7 @@ class AdminUsersViewModel @Inject constructor(
         request = viewModelScope.launch {
             try {
                 var targetPage = page.coerceAtLeast(1)
-                var result = fetchPage(criteria, targetPage)
+                var result = fetchPage(criteria, targetPage, forceRefresh)
                 var attempts = 0
 
                 // Deactivating/reactivating can shrink the last page while the
@@ -78,7 +99,7 @@ class AdminUsersViewModel @Inject constructor(
                     val lastPage = lastPageFor(result.total, pageSize)
                     if (targetPage <= lastPage) break
                     targetPage = lastPage
-                    result = fetchPage(criteria, targetPage)
+                    result = fetchPage(criteria, targetPage, forceRefresh)
                     attempts += 1
                 }
 
@@ -88,10 +109,11 @@ class AdminUsersViewModel @Inject constructor(
                 val finalPageSize = effectivePageSize(result.pageSize, criteria.pageSize)
                 if (targetPage > lastPageFor(result.total, finalPageSize)) {
                     targetPage = 1
-                    result = fetchPage(criteria, targetPage)
+                    result = fetchPage(criteria, targetPage, forceRefresh)
                 }
 
                 ensureActive()
+                loadedGeneration = generationAtStart
                 _state.update {
                     it.copy(
                         isLoading = false,
@@ -121,12 +143,14 @@ class AdminUsersViewModel @Inject constructor(
     private suspend fun fetchPage(
         criteria: AdminUsersUiState,
         page: Int,
+        forceRefresh: Boolean,
     ): AdminUserPage = listAdminUsersUseCase(
         query = criteria.query.trim().ifBlank { null },
         role = criteria.roleFilter,
         status = criteria.statusFilter,
         page = page,
         pageSize = criteria.pageSize,
+        forceRefresh = forceRefresh,
     )
 
     private fun effectivePageSize(resultPageSize: Int, requestedPageSize: Int): Int =
@@ -141,6 +165,7 @@ class AdminUsersViewModel @Inject constructor(
 
     fun search(query: String) {
         if (_state.value.query == query) return
+        loadedGeneration = -1L
         _state.update { it.copy(query = query, page = 1, users = emptyList(), total = 0) }
         load(1)
     }
@@ -148,6 +173,7 @@ class AdminUsersViewModel @Inject constructor(
     fun setFilters(role: UserRole?, status: AdminAccountStatus?) {
         val current = _state.value
         if (current.roleFilter == role && current.statusFilter == status) return
+        loadedGeneration = -1L
         _state.update {
             it.copy(roleFilter = role, statusFilter = status, page = 1, users = emptyList(), total = 0)
         }

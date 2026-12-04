@@ -161,7 +161,7 @@ fun LecturerTopicsScreen(
                     .padding(padding)
                     .padding(dimen(R.dimen.space_24)),
             ) {
-                ErrorBlock(message = error, onRetry = viewModel::load)
+                ErrorBlock(message = error, onRetry = viewModel::retry)
             }
 
             deleteTarget != null -> DeleteTopicState(

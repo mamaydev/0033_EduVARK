@@ -3,6 +3,7 @@ package com.mamay.eduvark_newrepo.view.lecturer.topics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import com.mamay.eduvark_newrepo.core.session.SessionDataCache
 import com.mamay.eduvark_newrepo.domain.error.AppFailure
 import com.mamay.eduvark_newrepo.domain.model.Topic
 import com.mamay.eduvark_newrepo.domain.model.TopicStatus
@@ -106,14 +107,15 @@ class LecturerTopicsSessionIsolationTest {
     }
 
     private fun attach(store: ViewModelStore, repository: TopicRepository): LecturerTopicsViewModel {
+        val cache = SessionDataCache()
         val viewModel = LecturerTopicsViewModel(
-            GetTopicsUseCase(repository),
-            CreateTopicUseCase(repository),
-            UpdateTopicUseCase(repository),
-            PublishTopicUseCase(repository),
-            UnpublishTopicUseCase(repository),
-            DeleteTopicUseCase(repository),
-            ReorderTopicsUseCase(repository),
+            GetTopicsUseCase(repository, cache),
+            CreateTopicUseCase(repository, cache),
+            UpdateTopicUseCase(repository, cache),
+            PublishTopicUseCase(repository, cache),
+            UnpublishTopicUseCase(repository, cache),
+            DeleteTopicUseCase(repository, cache),
+            ReorderTopicsUseCase(repository, cache),
         )
         ViewModelProvider(
             store,

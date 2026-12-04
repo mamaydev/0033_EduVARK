@@ -1,0 +1,160 @@
+package com.mamay.eduvark_newrepo.core.session
+
+import com.mamay.eduvark_newrepo.domain.model.AdminAccountStatus
+import com.mamay.eduvark_newrepo.domain.model.AdminUserPage
+import com.mamay.eduvark_newrepo.domain.model.CaseStudy
+import com.mamay.eduvark_newrepo.domain.model.StudentDashboard
+import com.mamay.eduvark_newrepo.domain.model.Topic
+import com.mamay.eduvark_newrepo.domain.model.UserProfile
+import com.mamay.eduvark_newrepo.domain.model.UserRole
+import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** Distinguishes a cached `null` from a value that has never been loaded. */
+sealed interface CacheLookup<out T> {
+    data object Missing : CacheLookup<Nothing>
+    data class Present<T>(val value: T) : CacheLookup<T>
+}
+
+/** Exact identity of one Admin user-list page in the session cache. */
+data class AdminUsersCacheKey(
+    val query: String?,
+    val role: UserRole?,
+    val status: AdminAccountStatus?,
+    val page: Int,
+    val pageSize: Int,
+)
+
+/**
+ * In-memory snapshot of the data the shell needs immediately after login.
+ *
+ * This is not an offline cache: it is reset at the start of every preparation
+ * and invalidated as a whole by every successful mutation. The cache never
+ * outlives the current session. [generation] lets list screens detect that a
+ * mutation happened while they were not visible.
+ */
+@Singleton
+class SessionDataCache @Inject constructor() {
+
+    private val lock = Any()
+    private val keyLocks = ConcurrentHashMap<String, Mutex>()
+
+    private var me: UserProfile? = null
+    private var topics: List<Topic>? = null
+    private var studentDashboard: StudentDashboard? = null
+    private val studentCases = mutableMapOf<String, CaseStudy>()
+    private val lecturerCases = mutableMapOf<String, CaseStudy?>()
+    private val adminUsers = mutableMapOf<AdminUsersCacheKey, AdminUserPage>()
+    private var generationValue = 0L
+
+    fun lookupMe(): CacheLookup<UserProfile> = synchronized(lock) {
+        me?.let { CacheLookup.Present(it) } ?: CacheLookup.Missing
+    }
+
+    fun putMe(value: UserProfile) = synchronized(lock) {
+        me = value
+    }
+
+    fun lookupTopics(): CacheLookup<List<Topic>> = synchronized(lock) {
+        topics?.let { CacheLookup.Present(it) } ?: CacheLookup.Missing
+    }
+
+    fun putTopics(value: List<Topic>) = synchronized(lock) {
+        topics = value.toList()
+    }
+
+    fun lookupStudentDashboard(): CacheLookup<StudentDashboard> = synchronized(lock) {
+        studentDashboard?.let { CacheLookup.Present(it) } ?: CacheLookup.Missing
+    }
+
+    fun putStudentDashboard(value: StudentDashboard) = synchronized(lock) {
+        studentDashboard = value
+    }
+
+    fun lookupStudentCase(topicId: String): CacheLookup<CaseStudy> = synchronized(lock) {
+        studentCases[topicId]?.let { CacheLookup.Present(it) } ?: CacheLookup.Missing
+    }
+
+    fun putStudentCase(topicId: String, value: CaseStudy) = synchronized(lock) {
+        studentCases[topicId] = value
+    }
+
+    fun lookupLecturerCase(topicId: String): CacheLookup<CaseStudy?> = synchronized(lock) {
+        if (lecturerCases.containsKey(topicId)) {
+            CacheLookup.Present(lecturerCases[topicId])
+        } else {
+            CacheLookup.Missing
+        }
+    }
+
+    fun putLecturerCase(topicId: String, value: CaseStudy?) = synchronized(lock) {
+        lecturerCases[topicId] = value
+    }
+
+    fun lookupAdminUsers(key: AdminUsersCacheKey): CacheLookup<AdminUserPage> =
+        synchronized(lock) {
+            adminUsers[key]?.let { CacheLookup.Present(it) } ?: CacheLookup.Missing
+        }
+
+    fun putAdminUsers(key: AdminUsersCacheKey, value: AdminUserPage) = synchronized(lock) {
+        adminUsers[key] = value
+    }
+
+    fun currentGeneration(): Long = synchronized(lock) { generationValue }
+
+    /**
+     * Clears every cached value and advances [generationValue]. Serialized behind
+     * the same lock as the store methods so a list screen cannot miss a
+     * generation bump between its read and its next revalidation.
+     */
+    fun invalidateAll() = synchronized(lock) {
+        me = null
+        topics = null
+        studentDashboard = null
+        studentCases.clear()
+        lecturerCases.clear()
+        adminUsers.clear()
+        generationValue += 1L
+    }
+
+    /**
+     * Returns the cached value, or loads it once per key. Concurrent callers for
+     * the same key share the load instead of duplicating the network request.
+     *
+     * A result produced before a mutation is not written back: the generation
+     * check prevents a slower prefetch from resurrecting data that the mutation
+     * already invalidated.
+     */
+    suspend fun <T> getOrLoad(
+        key: String,
+        forceRefresh: Boolean,
+        lookup: () -> CacheLookup<T>,
+        store: (T) -> Unit,
+        loader: suspend () -> T,
+    ): T {
+        if (!forceRefresh) {
+            val hit = lookup()
+            if (hit is CacheLookup.Present) return hit.value
+        }
+        return keyLocks.computeIfAbsent(key) { Mutex() }.withLock {
+            if (!forceRefresh) {
+                val hit = lookup()
+                if (hit is CacheLookup.Present) return@withLock hit.value
+            }
+            val generationAtStart = currentGeneration()
+            val value = loader()
+            storeIfGeneration(generationAtStart) { store(value) }
+            value
+        }
+    }
+
+    private fun storeIfGeneration(expected: Long, block: () -> Unit): Boolean =
+        synchronized(lock) {
+            if (generationValue != expected) return false
+            block()
+            true
+        }
+}

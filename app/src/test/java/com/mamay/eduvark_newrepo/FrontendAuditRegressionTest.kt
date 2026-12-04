@@ -1,6 +1,7 @@
 package com.mamay.eduvark_newrepo
 
 import com.mamay.eduvark_newrepo.core.network.EduVarkApi
+import com.mamay.eduvark_newrepo.core.session.SessionDataCache
 import com.mamay.eduvark_newrepo.data.remote.ApiExecutor
 import com.mamay.eduvark_newrepo.data.repository.AdminRepositoryImpl
 import com.mamay.eduvark_newrepo.domain.error.AppFailure
@@ -101,7 +102,9 @@ class FrontendAuditRegressionTest {
                     AdminUserPage(listOf(result), 1, 1, 20)
                 }
             }
-            val viewModel = AdminUsersViewModel(ListAdminUsersUseCase(repository))
+            val viewModel = AdminUsersViewModel(
+                ListAdminUsersUseCase(repository, SessionDataCache()),
+            )
             viewModel.load()
             runCurrent()
             viewModel.search("current")
@@ -167,13 +170,14 @@ class FrontendAuditRegressionTest {
             UserProfile("admin", "admin-fixture", "Admin", UserRole.ADMIN, false, null)
         }
         val topics = stub<TopicRepository>()
+        val cache = SessionDataCache()
         return HomeViewModel(
-            GetMeUseCase(auth),
-            LogoutUseCase(auth),
-            GetTopicsUseCase(topics),
-            GetStudentDashboardUseCase(topics),
-            ListAdminUsersUseCase(repository),
-            GetStudentCaseUseCase(stub<CaseRepository>()),
+            GetMeUseCase(auth, cache),
+            LogoutUseCase(auth, cache),
+            GetTopicsUseCase(topics, cache),
+            GetStudentDashboardUseCase(topics, cache),
+            ListAdminUsersUseCase(repository, cache),
+            GetStudentCaseUseCase(stub<CaseRepository>(), cache),
         )
     }
 

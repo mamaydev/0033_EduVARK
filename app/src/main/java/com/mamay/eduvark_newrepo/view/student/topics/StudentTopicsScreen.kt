@@ -70,12 +70,12 @@ fun StudentTopicsScreen(
             ) {
                 com.mamay.eduvark_newrepo.ui.components.ErrorBlock(
                     message = error,
-                    onRetry = viewModel::load,
+                    onRetry = viewModel::retry,
                 )
             }
 
             state.topics.isEmpty() -> EmptyTopics(
-                onReload = viewModel::load,
+                onReload = viewModel::retry,
                 modifier = Modifier.padding(padding),
             )
 
