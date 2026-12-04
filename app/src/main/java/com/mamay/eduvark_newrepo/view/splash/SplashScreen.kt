@@ -1,6 +1,7 @@
 package com.mamay.eduvark_newrepo.view.splash
 
 import android.os.SystemClock
+import android.view.ViewTreeObserver
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,12 +66,35 @@ internal fun SplashGate(
     content: @Composable () -> Unit,
 ) {
     var completed by rememberSaveable { mutableStateOf(false) }
-    val startedAt = remember { SystemClock.elapsedRealtime() }
+    var firstFrameAt by remember { mutableStateOf<Long?>(null) }
+    val view = LocalView.current
 
-    LaunchedEffect(session, completed) {
+    // The minimum duration must start after the Compose splash has actually been
+    // drawn. Starting it at composition lets a fast session read finish while the
+    // system splash still covers the app, which skips the designed splash entirely.
+    DisposableEffect(view, completed) {
+        if (completed) return@DisposableEffect onDispose { }
+
+        val listener = ViewTreeObserver.OnDrawListener {
+            if (firstFrameAt == null) {
+                view.post {
+                    if (firstFrameAt == null) {
+                        firstFrameAt = SystemClock.elapsedRealtime()
+                    }
+                }
+            }
+        }
+        view.viewTreeObserver.addOnDrawListener(listener)
+        onDispose {
+            view.viewTreeObserver.removeOnDrawListener(listener)
+        }
+    }
+
+    LaunchedEffect(session, completed, firstFrameAt) {
         if (completed || session is SessionSnapshot.Loading) return@LaunchedEffect
+        val drawnAt = firstFrameAt ?: return@LaunchedEffect
         val remaining = splashRemainingMillis(
-            startedAtMillis = startedAt,
+            startedAtMillis = drawnAt,
             nowMillis = SystemClock.elapsedRealtime(),
         )
         if (remaining > 0L) delay(remaining)
