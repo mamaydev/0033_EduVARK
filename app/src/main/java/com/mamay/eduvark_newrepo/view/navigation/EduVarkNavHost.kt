@@ -56,6 +56,7 @@ import com.mamay.eduvark_newrepo.view.lecturer.topics.LecturerTopicsScreen
 import com.mamay.eduvark_newrepo.view.preparation.SessionPreparationScreen
 import com.mamay.eduvark_newrepo.view.preparation.SessionPreparationUiState
 import com.mamay.eduvark_newrepo.view.preparation.SessionPreparationViewModel
+import com.mamay.eduvark_newrepo.view.splash.SplashGate
 import com.mamay.eduvark_newrepo.view.student.cases.StudentCaseScreen
 import com.mamay.eduvark_newrepo.view.student.materials.StudentMaterialsScreen
 import com.mamay.eduvark_newrepo.view.student.topics.StudentTopicsScreen
@@ -75,7 +76,9 @@ internal const val SESSION_LOADING_TEST_TAG = "session-loading-neutral"
  */
 @Composable
 fun EduVarkApp(session: SessionSnapshot) {
-    EduVarkApp(session = session, destinationOverride = null)
+    SplashGate(session = session) {
+        EduVarkApp(session = session, destinationOverride = null)
+    }
 }
 
 /**

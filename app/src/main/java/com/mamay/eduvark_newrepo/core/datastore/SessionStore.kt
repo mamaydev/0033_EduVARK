@@ -17,6 +17,7 @@ import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -96,6 +97,15 @@ class SessionStore internal constructor(
         .onStart {
             emit(SessionSnapshot.Loading)
             discardRestoredSession()
+        }
+        .catch { failure ->
+            // A corrupt/unreadable store must end in Login, never leave the
+            // splash as the last frame. Cancellation is rethrown by `catch`.
+            if (failure is IOException) {
+                emit(SessionSnapshot.Ended(SessionEndReason.LOGGED_OUT))
+            } else {
+                throw failure
+            }
         }
 
     internal suspend fun readStoredSession(): StoredSession =
