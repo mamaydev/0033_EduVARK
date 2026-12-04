@@ -81,6 +81,7 @@
     <dimen name="space_4">4dp</dimen>
     <dimen name="space_40">40dp</dimen>
     <dimen name="space_6">6dp</dimen>
+    <dimen name="space_64">64dp</dimen>
     <dimen name="space_8">8dp</dimen>
     <dimen name="text_line_14">14sp</dimen>
     <dimen name="text_line_16">16sp</dimen>
