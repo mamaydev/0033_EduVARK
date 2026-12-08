@@ -70,9 +70,6 @@ data class LecturerAnalyticsUiState(
      * nilai `null` per mahasiswa di [visibleStudents].
      */
 
-    /** Definisi agregasi yang dikirim backend; wajib ditampilkan ke dosen. */
-    val aggregationDefinition: String? = analytics?.aggregation
-
     val kinestheticAssessedCount: Int = analytics?.kinesthetic?.assessedCount ?: 0
 
     val kinestheticMeanScore: Double? = analytics?.kinesthetic?.meanScore

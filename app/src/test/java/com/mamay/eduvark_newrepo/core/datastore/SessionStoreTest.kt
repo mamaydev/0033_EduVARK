@@ -8,12 +8,17 @@ import com.mamay.eduvark_newrepo.domain.model.UserProfile
 import com.mamay.eduvark_newrepo.domain.model.UserRole
 import com.mamay.eduvark_newrepo.domain.model.VarkType
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -57,6 +62,26 @@ class SessionStoreTest {
         assertEquals(
             SessionSnapshot.Ended(SessionEndReason.LOGGED_OUT),
             settled(),
+        )
+    }
+
+    @Test
+    fun anUnreadableDataStoreEndsAsLoggedOutInsteadOfHanging() = runBlocking {
+        val failingDataStore = object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flow { throw IOException("unreadable") }
+
+            override suspend fun updateData(
+                transform: suspend (t: Preferences) -> Preferences,
+            ): Preferences = error("updateData must not run")
+        }
+        val failingStore = SessionStore(failingDataStore, sessionMarker = null)
+
+        val snapshots = failingStore.session.take(2).toList()
+
+        assertEquals(SessionSnapshot.Loading, snapshots[0])
+        assertEquals(
+            SessionSnapshot.Ended(SessionEndReason.LOGGED_OUT),
+            snapshots[1],
         )
     }
 

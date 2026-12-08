@@ -86,13 +86,12 @@
     <string name="admin_confirm_deactivate">Yes, deactivate account</string>
 
     <!-- Admin — inactive account state (mockup 38) -->
-    <string name="admin_login_rejected">LOGIN DENIED</string>
     <string name="admin_inactive_title">Inactive account</string>
-    <string name="admin_inactive_headline">Your account access is currently deactivated.</string>
-    <string name="admin_inactive_body">A learning session cannot be started yet.</string>
-    <string name="admin_inactive_help">Contact the class administrator to check the account status and get help.</string>
+    <string name="admin_inactive_headline">This account is currently deactivated.</string>
+    <string name="admin_inactive_body">The account cannot start a new sign-in until it is reactivated.</string>
+    <string name="admin_inactive_help">Active sessions have been revoked. Reactivate the account to restore sign-in access.</string>
     <string name="admin_inactive_notice">Only active accounts can sign in to EduVARK.</string>
-    <string name="admin_back_to_login">Back to sign-in page</string>
+    <string name="admin_back_to_accounts">Back to account list</string>
 
     <!-- Admin — reset password panel (mockup 35) -->
     <string name="admin_reset_password_title">Reset password</string>

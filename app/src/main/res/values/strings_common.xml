@@ -16,6 +16,11 @@
     <!-- Session preparation (always Indonesian, even on an English locale) -->
     <string name="session_preparing" translatable="false">Sedang mempersiapkan semuanya untukmu</string>
 
+    <!-- Cold-start splash (matches the visual design; always Indonesian) -->
+    <string name="splash_tagline_first" translatable="false">Satu kelas.</string>
+    <string name="splash_tagline_second" translatable="false">Banyak cara memahami.</string>
+    <string name="splash_loading" translatable="false">Menyiapkan ruang belajarmu</string>
+
     <!-- Bottom navigation labels -->
     <string name="nav_beranda">Beranda</string>
     <string name="nav_topik">Topik</string>

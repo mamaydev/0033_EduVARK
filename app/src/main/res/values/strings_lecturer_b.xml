@@ -42,7 +42,7 @@
     <string name="lec_analytics_respondent_note">Satu feedback terbaru per mahasiswa pada topik dan kategori ini.</string>
     <string name="lec_analytics_no_respond">Belum merespons</string>
     <string name="lec_analytics_student_meta">%1$s • %2$s</string>
-    <string name="lec_analytics_footer_note">0% adalah feedback valid. Belum merespons bukan 0%.</string>
+    <string name="lec_analytics_footer_note" formatted="false">0% adalah respons valid; “—” berarti belum merespons.</string>
     <string name="lec_analytics_no_students_notice">Belum ada mahasiswa untuk kategori ini.</string>
     <string name="lec_analytics_vark_visual">Visual</string>
     <string name="lec_analytics_vark_aural">Aural</string>
