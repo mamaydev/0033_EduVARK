@@ -86,13 +86,12 @@
     <string name="admin_confirm_deactivate">Ya, nonaktifkan akun</string>
 
     <!-- Admin — inactive account state (mockup 38) -->
-    <string name="admin_login_rejected">LOGIN DITOLAK</string>
     <string name="admin_inactive_title">Akun nonaktif</string>
-    <string name="admin_inactive_headline">Akses akunmu sedang dinonaktifkan.</string>
-    <string name="admin_inactive_body">Sesi belajar belum dapat dimulai.</string>
-    <string name="admin_inactive_help">Hubungi administrator kelas untuk memeriksa status akun dan mendapatkan bantuan.</string>
+    <string name="admin_inactive_headline">Akun ini sedang dinonaktifkan.</string>
+    <string name="admin_inactive_body">Akun tidak dapat memulai login baru sampai diaktifkan kembali.</string>
+    <string name="admin_inactive_help">Sesi aktif telah dicabut. Aktifkan kembali akun untuk memulihkan akses login.</string>
     <string name="admin_inactive_notice">Hanya akun aktif yang dapat masuk ke EduVARK.</string>
-    <string name="admin_back_to_login">Kembali ke halaman masuk</string>
+    <string name="admin_back_to_accounts">Kembali ke daftar akun</string>
 
     <!-- Admin — reset password panel (mockup 35) -->
     <string name="admin_reset_password_title">Reset kata sandi</string>

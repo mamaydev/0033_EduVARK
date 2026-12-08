@@ -515,8 +515,10 @@ private fun InactiveAccountState(
     }
     ScrollColumn(modifier = modifier, spacing = dimen(R.dimen.dimen_0)) {
         TintBar(
-            text = stringResource(R.string.admin_login_rejected),
+            text = stringResource(R.string.admin_inactive_title),
             tone = TintTone.Danger,
+            uppercase = true,
+            modifier = Modifier.testTag("admin_inactive_tintbar"),
         )
         Spacer(Modifier.height(dimen(R.dimen.space_18)))
         Eyebrow(stringResource(R.string.admin_inactive_title))
@@ -645,7 +647,7 @@ private fun InactiveAccountState(
             )
             Spacer(Modifier.height(dimen(R.dimen.space_10)))
             SecondaryButton(
-                text = stringResource(R.string.admin_back_to_login),
+                text = stringResource(R.string.admin_back_to_accounts),
                 onClick = onBack,
                 enabled = !isSaving,
             )

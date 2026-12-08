@@ -3,9 +3,12 @@ package com.mamay.eduvark_newrepo.view.admin.users
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -95,6 +98,69 @@ class AdminUserScreensInstrumentedTest {
         compose.onNodeWithText(activeLabel).performClick()
         compose.onNodeWithText(inactiveLabel).performClick()
         compose.onNodeWithText(string(R.string.admin_confirm_headline)).assertExists()
+    }
+
+    @Test
+    fun deactivationShowsAdminContextState() {
+        val repo = FakeAdminRepository(adminUser(id = otherId))
+        launchDetail(repo, actorUserId = actorId)
+
+        compose.onNodeWithText(string(R.string.admin_deactivate_action))
+            .performScrollTo()
+            .performClick()
+        compose.onNodeWithText(string(R.string.admin_confirm_deactivate))
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText(string(R.string.admin_deactivated_message)).assertExists()
+        compose.onNodeWithTag("admin_inactive_tintbar").assert(
+            hasAnyDescendant(
+                hasText(
+                    string(R.string.admin_inactive_title),
+                    substring = true,
+                    ignoreCase = true,
+                ),
+            ),
+        )
+        compose.onNodeWithText(string(R.string.admin_inactive_headline)).assertExists()
+        compose.onNodeWithText(string(R.string.admin_inactive_body)).assertExists()
+        compose.onNodeWithText(string(R.string.admin_inactive_help)).assertExists()
+        compose.onNodeWithText(string(R.string.admin_reactivate_action)).assertExists()
+        compose.onNodeWithText(string(R.string.admin_back_to_accounts)).assertExists()
+        compose.onNodeWithText(string(R.string.auth_inactive_tintbar)).assertDoesNotExist()
+        compose.onNodeWithText(
+            string(R.string.auth_inactive_headline),
+            substring = true,
+        ).assertDoesNotExist()
+    }
+
+    @Test
+    fun inactiveTargetShowsAdminContextCopy() {
+        val repo = FakeAdminRepository(
+            adminUser(id = otherId, status = AdminAccountStatus.INACTIVE),
+        )
+        launchDetail(repo, actorUserId = actorId)
+
+        compose.onNodeWithTag("admin_inactive_tintbar").assert(
+            hasAnyDescendant(
+                hasText(
+                    string(R.string.admin_inactive_title),
+                    substring = true,
+                    ignoreCase = true,
+                ),
+            ),
+        )
+        compose.onNodeWithText(string(R.string.admin_inactive_headline)).assertExists()
+        compose.onNodeWithText(string(R.string.admin_inactive_body)).assertExists()
+        compose.onNodeWithText(string(R.string.admin_inactive_help)).assertExists()
+        compose.onNodeWithText(string(R.string.admin_reactivate_action)).assertExists()
+        compose.onNodeWithText(string(R.string.admin_back_to_accounts)).assertExists()
+        compose.onNodeWithText(string(R.string.auth_inactive_tintbar)).assertDoesNotExist()
+        compose.onNodeWithText(
+            string(R.string.auth_inactive_headline),
+            substring = true,
+        ).assertDoesNotExist()
     }
 
     @Test
