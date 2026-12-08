@@ -105,14 +105,12 @@ fun LecturerAnalyticsScreen(
                 totalStudents = state.totalStudentCount,
                 selectedCategory = state.selectedCategory,
                 respondentCount = state.respondentCount,
-                aggregation = state.aggregationDefinition,
                 onCategoryChange = viewModel::selectCategory,
                 modifier = Modifier.padding(padding),
             )
 
             !hasFeedback -> EmptyAnalytics(
                 respondentCount = state.respondentCount,
-                aggregation = state.aggregationDefinition,
                 kinestheticMean = kinesthetic?.meanScore,
                 assessedCount = kinesthetic?.assessedCount ?: 0,
                 onPickTopic = onBack,
@@ -122,7 +120,6 @@ fun LecturerAnalyticsScreen(
             else -> AnalyticsMain(
                 stats = stats,
                 respondentCount = state.respondentCount,
-                aggregation = state.aggregationDefinition,
                 kinestheticMean = kinesthetic?.meanScore,
                 assessedCount = kinesthetic?.assessedCount ?: 0,
                 onOpenFeedback = { feedbackOpen = true },
@@ -136,7 +133,6 @@ fun LecturerAnalyticsScreen(
 private fun AnalyticsMain(
     stats: List<LecturerCategoryStat>,
     respondentCount: Int,
-    aggregation: String?,
     kinestheticMean: Double?,
     assessedCount: Int,
     onOpenFeedback: () -> Unit,
@@ -226,18 +222,9 @@ private fun AnalyticsMain(
                 text = stringResource(R.string.p4_analytics_respondent_count, respondentCount),
                 style = EduTheme.type.bodySmall.copy(fontWeight = FontWeight.Bold),
             )
-            if (aggregation != null) {
-                Spacer(Modifier.height(dimen(R.dimen.space_6)))
-                Text(
-                    text = stringResource(
-                        R.string.p4_analytics_aggregation_definition,
-                        aggregation,
-                    ),
-                    style = EduTheme.type.bodySmall,
-                )
-            }
+            Spacer(Modifier.height(dimen(R.dimen.space_6)))
             Text(
-                text = stringResource(R.string.p4_analytics_zero_vs_null_note),
+                text = stringResource(R.string.lec_analytics_footer_note),
                 style = EduTheme.type.bodySmall,
             )
             Spacer(Modifier.height(dimen(R.dimen.space_12)))
@@ -260,7 +247,6 @@ private fun AnalyticsMain(
 @Composable
 private fun EmptyAnalytics(
     respondentCount: Int,
-    aggregation: String?,
     kinestheticMean: Double?,
     assessedCount: Int,
     onPickTopic: () -> Unit,
@@ -307,15 +293,6 @@ private fun EmptyAnalytics(
                 text = stringResource(R.string.lec_analytics_no_feedback_message),
                 style = EduTheme.type.bodySmall,
             )
-            if (aggregation != null) {
-                Text(
-                    text = stringResource(
-                        R.string.p4_analytics_aggregation_definition,
-                        aggregation,
-                    ),
-                    style = EduTheme.type.bodySmall,
-                )
-            }
         }
 
         Spacer(Modifier.height(dimen(R.dimen.space_16)))
@@ -372,10 +349,6 @@ private fun KinestheticCard(
             },
             style = EduTheme.type.bodySmall,
         )
-        Text(
-            text = stringResource(R.string.p4_analytics_kinesthetic_final_count, assessedCount),
-            style = EduTheme.type.bodySmall,
-        )
         if (!compact) {
             Text(
                 text = stringResource(R.string.lec_analytics_not_combined),
@@ -391,7 +364,6 @@ private fun FeedbackList(
     totalStudents: Int,
     selectedCategory: VarkType?,
     respondentCount: Int,
-    aggregation: String?,
     onCategoryChange: (VarkType?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -449,19 +421,6 @@ private fun FeedbackList(
                 text = stringResource(R.string.lec_analytics_respondent_note),
                 style = EduTheme.type.bodySmall,
             )
-            if (aggregation != null) {
-                Text(
-                    text = stringResource(
-                        R.string.p4_analytics_aggregation_definition,
-                        aggregation,
-                    ),
-                    style = EduTheme.type.bodySmall,
-                )
-            }
-            Text(
-                text = stringResource(R.string.p4_analytics_zero_vs_null_note),
-                style = EduTheme.type.bodySmall,
-            )
         }
         Spacer(Modifier.height(dimen(R.dimen.space_16)))
 
@@ -480,7 +439,7 @@ private fun FeedbackList(
                         originLabels += stringResource(subjectLabel(category))
                     }
                     val originLabel = if (originLabels.isEmpty()) {
-                        stringResource(R.string.p4_analytics_no_origin_categories)
+                        stringResource(R.string.lec_analytics_no_value)
                     } else {
                         originLabels.joinToString(", ")
                     }
@@ -502,23 +461,23 @@ private fun FeedbackList(
                         } else {
                             for (category in student.originCategories) {
                                 val value = student.valueFor(category)
-                                Text(
-                                    text = if (value == null) {
-                                        stringResource(
-                                            R.string.p4_analytics_origin_value_empty,
-                                            stringResource(subjectLabel(category)),
-                                        )
-                                    } else {
-                                        stringResource(
-                                            R.string.p4_analytics_origin_value,
-                                            stringResource(subjectLabel(category)),
-                                            value,
-                                        )
-                                    },
-                                    style = EduTheme.type.numeral.copy(
-                                        color = EduTheme.colors.lavender,
-                                    ),
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = stringResource(subjectLabel(category)),
+                                        style = EduTheme.type.bodySmall,
+                                    )
+                                    Spacer(Modifier.width(dimen(R.dimen.space_6)))
+                                    Text(
+                                        text = if (value == null) {
+                                            stringResource(R.string.lec_analytics_no_value)
+                                        } else {
+                                            stringResource(R.string.lec_analytics_percent, value)
+                                        },
+                                        style = EduTheme.type.numeral.copy(
+                                            color = EduTheme.colors.lavender,
+                                        ),
+                                    )
+                                }
                             }
                         }
                     } else {
