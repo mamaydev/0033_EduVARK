@@ -55,6 +55,8 @@ app/src/main/java/com/mamay/eduvark_newrepo/
 - 4 Desember 2026: memperbaiki alur aplikasi setelah revisi
 
 ##### Minggu Ketiga
-
+- 5 Desember 2026: menyederhanakan tampilan analitik dosen; definisi agregasi dan kategori asal feedback tidak lagi ditampilkan, sedangkan jumlah responden dan nilai per kategori tetap tampil.
+- 5 Desember 2026: mengganti copy status akun nonaktif di sisi Admin menjadi netral dan menambahkan UX adaptif kartu topik Kinesthetic (buka materi/studi kasus sesuai ketersediaan).
+- 8 Desember 2026: merapikan riwayat perubahan frontend secara bertahap dan memperbarui laporan progress mingguan.
 
 #### Catatan: repo saya yang asli "Fannandya" terkena flagged oleh github, yang mengakibatkan repo tersebut unvisible untuk orang lain, jadi saya menggunakan repo ini untuk pengganti tugas akhir agar bisa dilihat progressnya
