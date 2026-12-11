@@ -59,6 +59,7 @@ import com.mamay.eduvark_newrepo.view.preparation.SessionPreparationViewModel
 import com.mamay.eduvark_newrepo.view.splash.SplashGate
 import com.mamay.eduvark_newrepo.view.student.cases.StudentCaseScreen
 import com.mamay.eduvark_newrepo.view.student.materials.StudentMaterialsScreen
+import com.mamay.eduvark_newrepo.view.student.topics.StudentTopicDestination
 import com.mamay.eduvark_newrepo.view.student.topics.StudentTopicsScreen
 import com.mamay.eduvark_newrepo.view.vark.VarkPreferenceScreen
 import com.mamay.eduvark_newrepo.view.vark.VarkSelectionScreen
@@ -414,10 +415,12 @@ private fun SessionOwnedShell(
         composable(Routes.STUDENT_TOPICS) {
             StudentTopicsScreen(
                 onBack = { navController.popBackStack() },
-                onOpenTopic = { topicId, isKinesthetic ->
+                onOpenTopic = { topicId, destination ->
                     navController.navigate(
-                        if (isKinesthetic) Routes.studentCase(topicId)
-                        else Routes.studentMaterials(topicId),
+                        when (destination) {
+                            StudentTopicDestination.CASE -> Routes.studentCase(topicId)
+                            StudentTopicDestination.MATERIALS -> Routes.studentMaterials(topicId)
+                        },
                     )
                 },
             )

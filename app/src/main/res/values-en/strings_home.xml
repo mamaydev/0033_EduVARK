@@ -82,8 +82,11 @@
     <string name="st_topic_no_match">No topics match \"%1$s\".</string>
     <string name="st_topic_order_label">Topic %1$s  /  Database Implementation</string>
     <string name="st_topic_meta_kinesthetic">Text answer • One final submission</string>
+    <string name="st_topic_meta_kinesthetic_material">Kinesthetic material</string>
+    <string name="st_topic_meta_kinesthetic_unavailable">Material and case study not available yet</string>
     <string name="st_topic_meta_format">Format %1$s</string>
     <string name="st_topic_status_open_case">Open case study</string>
+    <string name="st_topic_status_open_material">Open material</string>
     <string name="st_topic_status_open_details">Open topic details</string>
     <string name="st_topic_status_case_unavailable">Case study not available yet</string>
     <string name="st_topic_status_available">Available • %1$s</string>

@@ -42,7 +42,7 @@ import com.mamay.eduvark_newrepo.ui.theme.dimenSp
 @Composable
 fun StudentTopicsScreen(
     onBack: () -> Unit,
-    onOpenTopic: (topicId: String, isKinesthetic: Boolean) -> Unit,
+    onOpenTopic: (topicId: String, destination: StudentTopicDestination) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: StudentTopicsViewModel = hiltViewModel(),
 ) {
@@ -125,28 +125,35 @@ fun StudentTopicsScreen(
                 } else {
                     filtered.forEach { topic ->
                         val hasCase = kinesthetic && topic.caseAvailable == true
+                        val materialOnlyKinesthetic =
+                            kinesthetic && !hasCase && topic.materialAvailable
+                        val destination = resolveStudentTopicDestination(
+                            isKinesthetic = kinesthetic,
+                            materialAvailable = topic.materialAvailable,
+                            caseAvailable = topic.caseAvailable,
+                        )
                         TopicCard(
                             orderLabel = stringResource(
                                 R.string.st_topic_order_label,
                                 topic.sortOrder.toString().padStart(2, '0'),
                             ),
                             title = topic.title,
-                            meta = topic.description?.takeIf { it.isNotBlank() }
-                                ?: if (hasCase) {
-                                    stringResource(R.string.st_topic_meta_kinesthetic)
-                                } else {
-                                    stringResource(R.string.st_topic_meta_format, varkLabel)
-                                },
+                            meta = topic.description?.takeIf { it.isNotBlank() } ?: when {
+                                hasCase -> stringResource(R.string.st_topic_meta_kinesthetic)
+                                materialOnlyKinesthetic ->
+                                    stringResource(R.string.st_topic_meta_kinesthetic_material)
+                                kinesthetic ->
+                                    stringResource(R.string.st_topic_meta_kinesthetic_unavailable)
+                                else -> stringResource(R.string.st_topic_meta_format, varkLabel)
+                            },
                             status = when {
                                 hasCase -> stringResource(R.string.st_topic_status_open_case)
-
+                                materialOnlyKinesthetic ->
+                                    stringResource(R.string.st_topic_status_open_material)
+                                kinesthetic && !topic.materialAvailable ->
+                                    stringResource(R.string.st_topic_status_open_details)
                                 topic.materialAvailable ->
                                     stringResource(R.string.st_topic_status_available, varkLabel)
-
-                                kinesthetic && topic.caseAvailable == false ->
-                                    stringResource(R.string.st_topic_status_case_unavailable)
-
-                                kinesthetic -> stringResource(R.string.st_topic_status_open_details)
                                 else -> stringResource(R.string.st_topic_status_unavailable)
                             },
                             statusTone = if (topic.materialAvailable || hasCase) {
@@ -154,7 +161,7 @@ fun StudentTopicsScreen(
                             } else {
                                 TintTone.Neutral
                             },
-                            onClick = { onOpenTopic(topic.id, kinesthetic) },
+                            onClick = { onOpenTopic(topic.id, destination) },
                         )
                         Spacer(Modifier.height(dimen(R.dimen.space_12)))
                     }
