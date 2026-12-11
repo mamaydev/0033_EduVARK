@@ -82,8 +82,11 @@
     <string name="st_topic_no_match">Tidak ada topik yang cocok dengan \"%1$s\".</string>
     <string name="st_topic_order_label">Topik %1$s  /  Implementasi Basis Data</string>
     <string name="st_topic_meta_kinesthetic">Jawaban teks • Satu kiriman final</string>
+    <string name="st_topic_meta_kinesthetic_material">Materi Kinesthetic</string>
+    <string name="st_topic_meta_kinesthetic_unavailable">Materi dan studi kasus belum tersedia</string>
     <string name="st_topic_meta_format">Format %1$s</string>
     <string name="st_topic_status_open_case">Buka studi kasus</string>
+    <string name="st_topic_status_open_material">Buka materi</string>
     <string name="st_topic_status_open_details">Buka detail topik</string>
     <string name="st_topic_status_case_unavailable">Studi kasus belum tersedia</string>
     <string name="st_topic_status_available">Tersedia • %1$s</string>
