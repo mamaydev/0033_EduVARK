@@ -59,4 +59,9 @@ app/src/main/java/com/mamay/eduvark_newrepo/
 - 5 Desember 2026: mengganti copy status akun nonaktif di sisi Admin menjadi netral dan menambahkan UX adaptif kartu topik Kinesthetic (buka materi/studi kasus sesuai ketersediaan).
 - 8 Desember 2026: merapikan riwayat perubahan frontend secara bertahap dan memperbarui laporan progress mingguan.
 
+##### Minggu Keempat
+
+- 11 Desember 2026 — Mengunggah perubahan navigasi adaptif kartu topik Kinesthetic ke branch `fix/kinesthetic-topic-navigation`. Kartu membuka studi kasus jika tersedia, membuka materi jika hanya materi yang tersedia, atau membuka detail topik dengan pemberitahuan jika keduanya belum tersedia. Label kartu menyesuaikan tujuan dalam bahasa Indonesia dan Inggris. [Commit `8a1676e`](https://github.com/mamaydev/0033_EduVARK/commit/8a1676e5352ec51e7a1bd840c65c896a6e5965b3)
+- 11 Desember 2026 — Memverifikasi commit dengan 202 unit test yang lulus, termasuk 7 tes pemilihan tujuan kartu topik. Build debug berhasil dan lint melaporkan 0 error serta 59 peringatan.
+
 #### Catatan: repo saya yang asli "Fannandya" terkena flagged oleh github, yang mengakibatkan repo tersebut unvisible untuk orang lain, jadi saya menggunakan repo ini untuk pengganti tugas akhir agar bisa dilihat progressnya
