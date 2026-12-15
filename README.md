@@ -63,5 +63,6 @@ app/src/main/java/com/mamay/eduvark_newrepo/
 
 - 11 Desember 2026 — Mengunggah perubahan navigasi adaptif kartu topik Kinesthetic ke branch `fix/kinesthetic-topic-navigation`. Kartu membuka studi kasus jika tersedia, membuka materi jika hanya materi yang tersedia, atau membuka detail topik dengan pemberitahuan jika keduanya belum tersedia. Label kartu menyesuaikan tujuan dalam bahasa Indonesia dan Inggris. [Commit `8a1676e`](https://github.com/mamaydev/0033_EduVARK/commit/8a1676e5352ec51e7a1bd840c65c896a6e5965b3)
 - 11 Desember 2026 — Memverifikasi commit dengan 202 unit test yang lulus, termasuk 7 tes pemilihan tujuan kartu topik. Build debug berhasil dan lint melaporkan 0 error serta 59 peringatan.
+- 15 Desember 2026 - Menutup semua issues list yang ada di appendix C pada dokumen SRS
 
 #### Catatan: repo saya yang asli "Fannandya" terkena flagged oleh github, yang mengakibatkan repo tersebut unvisible untuk orang lain, jadi saya menggunakan repo ini untuk pengganti tugas akhir agar bisa dilihat progressnya
