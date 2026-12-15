@@ -1,9 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
+}
+
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        keystorePropertiesFile.inputStream().use { load(it) }
+    }
 }
 
 android {
@@ -13,13 +22,25 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.mamay.eduvark_newrepo"
+        applicationId = "com.mamay.eduvark"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // versionCode = major * 10000 + minor * 100 + patch; v1.0.0 = 10000.
+        versionCode = 10000
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            if (keystorePropertiesFile.exists()) {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -28,6 +49,9 @@ android {
             buildConfigField("String", "API_BASE_URL", "\"https://eduvark-backend.fly.dev/api/v1/\"")
         }
         release {
+            // Keep the signing config assigned even when keystore.properties is
+            // absent so release builds fail instead of producing an unsigned APK.
+            signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = false
             }

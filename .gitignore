@@ -28,3 +28,6 @@ keystore.properties
 .DS_Store
 *.apk
 *.aab
+
+# Local release artifacts (APK, checksum, extracted notes)
+dist/
