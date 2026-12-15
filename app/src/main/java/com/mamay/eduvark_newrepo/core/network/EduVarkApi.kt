@@ -2,6 +2,8 @@ package com.mamay.eduvark_newrepo.core.network
 
 import com.mamay.eduvark_newrepo.data.remote.dto.AdminUserListResponse
 import com.mamay.eduvark_newrepo.data.remote.dto.AdminUserResponse
+import com.mamay.eduvark_newrepo.data.remote.dto.ArchivedCaseListResponse
+import com.mamay.eduvark_newrepo.data.remote.dto.ArchivedSubmissionListResponse
 import com.mamay.eduvark_newrepo.data.remote.dto.AssessmentResponse
 import com.mamay.eduvark_newrepo.data.remote.dto.CaseResponse
 import com.mamay.eduvark_newrepo.data.remote.dto.CaseSubmissionListResponse
@@ -131,6 +133,12 @@ interface EduVarkApi {
     suspend fun listCaseSubmissions(
         @Path("id") caseId: String,
     ): CaseSubmissionListResponse
+
+    @GET("lecturer/archive/topics")
+    suspend fun listArchivedCases(): ArchivedCaseListResponse
+
+    @GET("student/archive/submissions")
+    suspend fun listArchivedSubmissions(): ArchivedSubmissionListResponse
 
     @GET("submissions/{id}")
     suspend fun getSubmission(@Path("id") submissionId: String): SubmissionDetailResponse

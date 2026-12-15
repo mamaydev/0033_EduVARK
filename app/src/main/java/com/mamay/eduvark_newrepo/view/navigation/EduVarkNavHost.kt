@@ -46,6 +46,7 @@ import com.mamay.eduvark_newrepo.view.auth.ChangePasswordScreen
 import com.mamay.eduvark_newrepo.view.auth.LoginScreen
 import com.mamay.eduvark_newrepo.view.home.HomeScreen
 import com.mamay.eduvark_newrepo.view.lecturer.analytics.LecturerAnalyticsScreen
+import com.mamay.eduvark_newrepo.view.lecturer.archive.LecturerArchiveScreen
 import com.mamay.eduvark_newrepo.view.lecturer.assessments.LecturerGradeScreen
 import com.mamay.eduvark_newrepo.view.lecturer.assessments.LecturerSubmissionsScreen
 import com.mamay.eduvark_newrepo.view.lecturer.cases.LecturerCaseScreen
@@ -57,6 +58,8 @@ import com.mamay.eduvark_newrepo.view.preparation.SessionPreparationScreen
 import com.mamay.eduvark_newrepo.view.preparation.SessionPreparationUiState
 import com.mamay.eduvark_newrepo.view.preparation.SessionPreparationViewModel
 import com.mamay.eduvark_newrepo.view.splash.SplashGate
+import com.mamay.eduvark_newrepo.view.student.archive.StudentArchiveResultScreen
+import com.mamay.eduvark_newrepo.view.student.archive.StudentArchiveScreen
 import com.mamay.eduvark_newrepo.view.student.cases.StudentCaseScreen
 import com.mamay.eduvark_newrepo.view.student.materials.StudentMaterialsScreen
 import com.mamay.eduvark_newrepo.view.student.topics.StudentTopicDestination
@@ -423,6 +426,25 @@ private fun SessionOwnedShell(
                         },
                     )
                 },
+                onOpenArchive = { navController.navigate(Routes.STUDENT_ARCHIVE) },
+            )
+        }
+
+        composable(Routes.STUDENT_ARCHIVE) {
+            StudentArchiveScreen(
+                onBack = { navController.popBackStack() },
+                onOpenResult = { submissionId ->
+                    navController.navigate(Routes.studentArchiveResult(submissionId))
+                },
+            )
+        }
+
+        composable(
+            route = Routes.STUDENT_ARCHIVE_RESULT,
+            arguments = listOf(navArgument("submissionId") { type = NavType.StringType }),
+        ) {
+            StudentArchiveResultScreen(
+                onBack = { navController.popBackStack() },
             )
         }
 
@@ -470,6 +492,16 @@ private fun SessionOwnedShell(
                 },
                 onOpenCase = { topicId ->
                     navController.navigate(Routes.lecturerCase(topicId))
+                },
+                onOpenArchive = { navController.navigate(Routes.LECTURER_ARCHIVE) },
+            )
+        }
+
+        composable(Routes.LECTURER_ARCHIVE) {
+            LecturerArchiveScreen(
+                onBack = { navController.popBackStack() },
+                onOpenSubmissions = { caseId ->
+                    navController.navigate(Routes.lecturerSubmissions(caseId))
                 },
             )
         }

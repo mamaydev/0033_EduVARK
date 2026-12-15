@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Riwayat topik terarsip: daftar dosen dan mahasiswa beserta detail nilai.
+    Kunci yang sama tersedia di values-en/strings_archive.xml.
+-->
+<resources>
+    <!-- LecturerArchiveScreen / entry point -->
+    <string name="lec_archive_title">Riwayat penilaian</string>
+    <string name="lec_archive_eyebrow">Implementasi Basis Data</string>
+    <string name="lec_archive_headline">Riwayat topik\nterarsip.</string>
+    <string name="lec_archive_body">Topik yang sudah diarsipkan tetap menyimpan jawaban dan nilai. Buka untuk membaca atau memberi nilai pertama pada jawaban yang sudah tersimpan.</string>
+    <string name="lec_archive_open_link">Riwayat topik terarsip</string>
+    <string name="lec_archive_empty_title">Belum ada topik terarsip</string>
+    <string name="lec_archive_empty_body">Topik dengan studi kasus yang diarsipkan akan muncul di sini.</string>
+    <string name="lec_archive_reload">Muat ulang</string>
+    <string name="lec_archive_notice">Riwayat bersifat baca dan nilai pertama; nilai yang sudah final tidak berubah.</string>
+    <string name="lec_archive_archived_at">Diarsipkan %1$s</string>
+    <string name="lec_archive_count">%1$d pengumpulan</string>
+    <string name="lec_archive_open">Buka pengumpulan dan penilaian</string>
+
+    <!-- StudentArchiveScreen / entry point -->
+    <string name="st_archive_title">Riwayat nilai</string>
+    <string name="st_archive_eyebrow">Implementasi Basis Data</string>
+    <string name="st_archive_headline">Nilai yang\ntersimpan.</string>
+    <string name="st_archive_body">Topik yang sudah diarsipkan tetap menyimpan nilai dan komentar dosen untukmu.</string>
+    <string name="st_archive_open_link">Riwayat nilai</string>
+    <string name="st_archive_empty_title">Belum ada riwayat</string>
+    <string name="st_archive_empty_body">Nilai pada topik yang sudah diarsipkan akan muncul di sini.</string>
+    <string name="st_archive_reload">Muat ulang</string>
+    <string name="st_archive_notice">Nilai dan komentar final tidak dapat diubah dan tidak membuka pengiriman baru.</string>
+    <string name="st_archive_submitted_at">Dikirim %1$s</string>
+    <string name="st_archive_status_graded">Sudah dinilai • %1$d/100</string>
+    <string name="st_archive_status_graded_no_score">Sudah dinilai</string>
+    <string name="st_archive_status_waiting">Menunggu penilaian</string>
+    <string name="st_archive_open_result">Buka nilai dan komentar</string>
+    <string name="st_archive_open_status">Buka status pengiriman</string>
+
+    <!-- StudentArchiveResultScreen -->
+    <string name="st_result_title_graded">Nilai studi kasus</string>
+    <string name="st_result_title_waiting">Status pengiriman</string>
+    <string name="st_result_tintbar_graded">Riwayat tersimpan</string>
+    <string name="st_result_tintbar_waiting">Menunggu dosen</string>
+    <string name="st_result_eyebrow">Implementasi Basis Data</string>
+    <string name="st_result_headline_graded">Nilai dan\nkomentar.</string>
+    <string name="st_result_headline_waiting">Menunggu\npenilaian.</string>
+    <string name="st_result_score_label">Nilai final</string>
+    <string name="st_result_score_out_of">%1$d/100</string>
+    <string name="st_result_assessed_at">Dinilai %1$s</string>
+    <string name="st_result_comment_title">Komentar dosen</string>
+    <string name="st_result_no_comment">Dosen belum menambahkan komentar.</string>
+    <string name="st_result_waiting_notice">Jawabanmu sudah tersimpan. Nilai akan terlihat setelah dosen menilai.</string>
+    <string name="st_result_answer_title">Jawabanmu</string>
+    <string name="st_result_submitted_at">Dikirim %1$s</string>
+    <string name="st_result_answer_expand">Tampilkan seluruh jawaban</string>
+    <string name="st_result_answer_collapse">Ringkas jawaban</string>
+    <string name="st_result_locked_notice">Nilai dan komentar bersifat final.</string>
+    <string name="st_result_waiting_footer">Riwayat ini tidak membuka pengiriman jawaban baru.</string>
+    <string name="st_result_unavailable_title">Riwayat tidak tersedia</string>
+    <string name="st_result_unavailable_message">Submission tidak ditemukan atau bukan milikmu.</string>
+    <string name="st_result_reload">Muat ulang</string>
+</resources>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Archived topic history: lecturer and student lists plus the result detail.
+    The same keys live in values/strings_archive.xml.
+-->
+<resources>
+    <!-- LecturerArchiveScreen / entry point -->
+    <string name="lec_archive_title">Grading history</string>
+    <string name="lec_archive_eyebrow">Database Implementation</string>
+    <string name="lec_archive_headline">Archived topic\nhistory.</string>
+    <string name="lec_archive_body">Archived topics keep their answers and grades. Open one to read the submissions or give the first grade to an answer saved before the archive.</string>
+    <string name="lec_archive_open_link">Archived topic history</string>
+    <string name="lec_archive_empty_title">No archived topics yet</string>
+    <string name="lec_archive_empty_body">Topics with a case study appear here after they are archived.</string>
+    <string name="lec_archive_reload">Reload</string>
+    <string name="lec_archive_notice">History is read-only apart from the first grade; final grades never change.</string>
+    <string name="lec_archive_archived_at">Archived %1$s</string>
+    <string name="lec_archive_count">%1$d submissions</string>
+    <string name="lec_archive_open">Open submissions and grading</string>
+
+    <!-- StudentArchiveScreen / entry point -->
+    <string name="st_archive_title">Grade history</string>
+    <string name="st_archive_eyebrow">Database Implementation</string>
+    <string name="st_archive_headline">Saved\ngrades.</string>
+    <string name="st_archive_body">Archived topics keep the grade and lecturer comment for you.</string>
+    <string name="st_archive_open_link">Grade history</string>
+    <string name="st_archive_empty_title">No history yet</string>
+    <string name="st_archive_empty_body">Grades from archived topics appear here.</string>
+    <string name="st_archive_reload">Reload</string>
+    <string name="st_archive_notice">Final grades and comments cannot change and never reopen submissions.</string>
+    <string name="st_archive_submitted_at">Submitted %1$s</string>
+    <string name="st_archive_status_graded">Graded • %1$d/100</string>
+    <string name="st_archive_status_graded_no_score">Graded</string>
+    <string name="st_archive_status_waiting">Waiting for grading</string>
+    <string name="st_archive_open_result">Open grade and comment</string>
+    <string name="st_archive_open_status">Open submission status</string>
+
+    <!-- StudentArchiveResultScreen -->
+    <string name="st_result_title_graded">Case study grade</string>
+    <string name="st_result_title_waiting">Submission status</string>
+    <string name="st_result_tintbar_graded">History saved</string>
+    <string name="st_result_tintbar_waiting">Waiting for the lecturer</string>
+    <string name="st_result_eyebrow">Database Implementation</string>
+    <string name="st_result_headline_graded">Grade and\ncomment.</string>
+    <string name="st_result_headline_waiting">Waiting for\ngrading.</string>
+    <string name="st_result_score_label">Final grade</string>
+    <string name="st_result_score_out_of">%1$d/100</string>
+    <string name="st_result_assessed_at">Graded %1$s</string>
+    <string name="st_result_comment_title">Lecturer comment</string>
+    <string name="st_result_no_comment">The lecturer hasn\'t added a comment.</string>
+    <string name="st_result_waiting_notice">Your answer is saved. The grade appears once the lecturer grades it.</string>
+    <string name="st_result_answer_title">Your answer</string>
+    <string name="st_result_submitted_at">Submitted %1$s</string>
+    <string name="st_result_answer_expand">Show the full answer</string>
+    <string name="st_result_answer_collapse">Collapse answer</string>
+    <string name="st_result_locked_notice">The grade and comment are final.</string>
+    <string name="st_result_waiting_footer">This history never reopens answer submission.</string>
+    <string name="st_result_unavailable_title">History unavailable</string>
+    <string name="st_result_unavailable_message">The submission was not found or does not belong to you.</string>
+    <string name="st_result_reload">Reload</string>
+</resources>

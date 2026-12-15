@@ -31,6 +31,7 @@ import com.mamay.eduvark_newrepo.ui.components.FieldLabel
 import com.mamay.eduvark_newrepo.ui.components.NoticeCard
 import com.mamay.eduvark_newrepo.ui.components.PrimaryButton
 import com.mamay.eduvark_newrepo.ui.components.ScrollColumn
+import com.mamay.eduvark_newrepo.ui.components.TextLink
 import com.mamay.eduvark_newrepo.ui.components.TintTone
 import com.mamay.eduvark_newrepo.ui.components.TopicCard
 import com.mamay.eduvark_newrepo.ui.theme.EduVarkTheme
@@ -44,6 +45,7 @@ fun StudentTopicsScreen(
     onBack: () -> Unit,
     onOpenTopic: (topicId: String, destination: StudentTopicDestination) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenArchive: () -> Unit = {},
     viewModel: StudentTopicsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -76,6 +78,7 @@ fun StudentTopicsScreen(
 
             state.topics.isEmpty() -> EmptyTopics(
                 onReload = viewModel::retry,
+                onOpenArchive = onOpenArchive,
                 modifier = Modifier.padding(padding),
             )
 
@@ -99,6 +102,11 @@ fun StudentTopicsScreen(
                 Text(
                     text = stringResource(R.string.st_topic_summary, state.topics.size),
                     style = EduTheme.type.body,
+                )
+                Spacer(Modifier.height(dimen(R.dimen.space_10)))
+                TextLink(
+                    text = stringResource(R.string.st_archive_open_link),
+                    onClick = onOpenArchive,
                 )
                 Spacer(Modifier.height(dimen(R.dimen.space_20)))
                 FieldLabel(stringResource(R.string.st_topic_search_label))
@@ -175,6 +183,7 @@ fun StudentTopicsScreen(
 @Composable
 private fun EmptyTopics(
     onReload: () -> Unit,
+    onOpenArchive: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     ScrollColumn(modifier = modifier, spacing = dimen(R.dimen.dimen_0)) {
@@ -185,6 +194,11 @@ private fun EmptyTopics(
         Text(
             text = stringResource(R.string.st_topic_empty_message),
             style = EduTheme.type.body,
+        )
+        Spacer(Modifier.height(dimen(R.dimen.space_10)))
+        TextLink(
+            text = stringResource(R.string.st_archive_open_link),
+            onClick = onOpenArchive,
         )
 
         Spacer(Modifier.height(dimen(R.dimen.space_22)))

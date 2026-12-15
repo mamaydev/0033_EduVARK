@@ -60,3 +60,37 @@ data class AssessmentResponse(
     val data: AssessmentDto? = null,
     val error: ApiErrorDto? = null,
 )
+
+@Serializable
+data class ArchivedCaseSummaryDto(
+    val topicId: String,
+    val title: String,
+    val archivedAt: String,
+    val caseId: String,
+    val submissionCount: Int = 0,
+)
+
+@Serializable
+data class ArchivedCaseListResponse(
+    val data: List<ArchivedCaseSummaryDto>? = null,
+    val error: ApiErrorDto? = null,
+)
+
+@Serializable
+data class ArchivedSubmissionSummaryDto(
+    val submissionId: String,
+    val caseStudyId: String,
+    val topicId: String,
+    val topicTitle: String,
+    val submittedAt: String,
+    val status: String = "MENUNGGU_PENILAIAN",
+    val score: Int? = null,
+    val comment: String? = null,
+    val assessedAt: String? = null,
+)
+
+@Serializable
+data class ArchivedSubmissionListResponse(
+    val data: List<ArchivedSubmissionSummaryDto>? = null,
+    val error: ApiErrorDto? = null,
+)
