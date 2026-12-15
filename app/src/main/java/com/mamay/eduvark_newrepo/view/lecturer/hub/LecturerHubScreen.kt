@@ -23,6 +23,7 @@ import com.mamay.eduvark_newrepo.ui.components.Eyebrow
 import com.mamay.eduvark_newrepo.ui.components.LoadingBlock
 import com.mamay.eduvark_newrepo.ui.components.NoticeCard
 import com.mamay.eduvark_newrepo.ui.components.ScrollColumn
+import com.mamay.eduvark_newrepo.ui.components.TextLink
 import com.mamay.eduvark_newrepo.ui.components.TintTone
 import com.mamay.eduvark_newrepo.ui.components.TopicCard
 import com.mamay.eduvark_newrepo.ui.theme.EduTheme
@@ -41,6 +42,7 @@ fun LecturerHubScreen(
     onOpenSubmissions: (String) -> Unit = {},
     onOpenAnalytics: (String) -> Unit = {},
     onOpenCase: (String) -> Unit = {},
+    onOpenArchive: () -> Unit = {},
     viewModel: LecturerHubViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -87,6 +89,13 @@ fun LecturerHubScreen(
                 Text(text = headline, style = EduTheme.type.display)
                 Spacer(Modifier.height(dimen(R.dimen.space_12)))
                 Text(text = body, style = EduTheme.type.body)
+                if (mode == LecturerHubMode.GRADING) {
+                    Spacer(Modifier.height(dimen(R.dimen.space_12)))
+                    TextLink(
+                        text = stringResource(R.string.lec_archive_open_link),
+                        onClick = onOpenArchive,
+                    )
+                }
                 Spacer(Modifier.height(dimen(R.dimen.space_18)))
 
                 if (state.topics.isEmpty()) {

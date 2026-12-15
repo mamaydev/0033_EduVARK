@@ -24,8 +24,8 @@ android {
 
     buildTypes {
         debug {
-            // Android emulator loopback alias; do not hardcode a LAN IP here.
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:3000/api/v1/\"")
+            // Deployed backend so debug builds also work on physical devices.
+            buildConfigField("String", "API_BASE_URL", "\"https://eduvark-backend.fly.dev/api/v1/\"")
         }
         release {
             optimization {

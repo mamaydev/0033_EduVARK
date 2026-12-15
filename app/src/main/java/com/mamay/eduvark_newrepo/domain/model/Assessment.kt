@@ -31,3 +31,25 @@ data class AssessmentResult(
     val comment: String?,
     val assessedAt: String,
 )
+
+/** Topik terarsip yang masih memiliki studi kasus pada kelas dosen. */
+data class ArchivedCaseSummary(
+    val topicId: String,
+    val title: String,
+    val archivedAt: String,
+    val caseId: String,
+    val submissionCount: Int,
+)
+
+/** Riwayat submission mahasiswa pada topik yang sudah diarsipkan. */
+data class ArchivedSubmissionSummary(
+    val submissionId: String,
+    val caseStudyId: String,
+    val topicId: String,
+    val topicTitle: String,
+    val submittedAt: String,
+    val status: SubmissionStatus,
+    val score: Int?,
+    val comment: String?,
+    val assessedAt: String?,
+)

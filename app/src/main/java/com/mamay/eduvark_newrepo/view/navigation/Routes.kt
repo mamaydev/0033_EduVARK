@@ -12,9 +12,12 @@ object Routes {
     const val STUDENT_TOPICS = "student/topics"
     const val STUDENT_MATERIALS = "student/topics/{topicId}/materials"
     const val STUDENT_CASE = "student/topics/{topicId}/case"
+    const val STUDENT_ARCHIVE = "student/archive"
+    const val STUDENT_ARCHIVE_RESULT = "student/archive/{submissionId}"
 
     const val LECTURER_TOPICS = "lecturer/topics"
     const val LECTURER_GRADING = "lecturer/grading"
+    const val LECTURER_ARCHIVE = "lecturer/archive"
     const val LECTURER_ANALYTICS_HUB = "lecturer/analytics"
     const val LECTURER_MATERIALS = "lecturer/topics/{topicId}/materials"
     const val LECTURER_CASE = "lecturer/topics/{topicId}/case"
@@ -28,6 +31,9 @@ object Routes {
 
     fun studentMaterials(topicId: String): String = "student/topics/$topicId/materials"
     fun studentCase(topicId: String): String = "student/topics/$topicId/case"
+    fun studentArchiveResult(submissionId: String): String =
+        "student/archive/$submissionId"
+
     fun lecturerMaterials(topicId: String): String = "lecturer/topics/$topicId/materials"
     fun lecturerCase(topicId: String): String = "lecturer/topics/$topicId/case"
     fun lecturerSubmissions(caseId: String): String = "lecturer/cases/$caseId/submissions"
