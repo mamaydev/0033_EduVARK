@@ -302,7 +302,13 @@ cmd_draft() {
   [ -n "$tag_commit" ] || die "Tag lokal $TAG belum ada."
   [ "$tag_commit" = "$head" ] || die "Tag $TAG tidak menunjuk HEAD."
 
-  remote_tag="$(git ls-remote --tags origin "refs/tags/$TAG" | awk 'NR == 1 {print $1}')"
+  # ls-remote returns the tag object SHA for annotated tags; resolve the
+  # peeled commit so the check compares commit to commit. Fall back to the
+  # tag ref for lightweight tags.
+  remote_tag="$(git ls-remote origin "refs/tags/$TAG^{}" | awk 'NR == 1 {print $1}')"
+  if [ -z "$remote_tag" ]; then
+    remote_tag="$(git ls-remote --tags origin "refs/tags/$TAG" | awk 'NR == 1 {print $1}')"
+  fi
   [ -n "$remote_tag" ] || die "Tag $TAG belum di-push ke origin. Jalankan: git push origin $TAG"
   [ "$remote_tag" = "$head" ] || die "Tag remote $TAG tidak menunjuk HEAD."
 
