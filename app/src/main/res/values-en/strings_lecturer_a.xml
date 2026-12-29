@@ -72,6 +72,7 @@
     <string name="lec_material_topic_missing_title">Topic not found</string>
     <string name="lec_material_topic_missing_body">Materials cannot be loaded because the topic is unavailable.</string>
     <string name="lec_material_retry">Reload</string>
+    <string name="lec_material_saved_refresh_failed">Changes saved, but the materials list could not be reloaded.</string>
     <string name="lec_material_error_title">Material title is required.</string>
     <string name="lec_material_error_link">Material link is required.</string>
     <string name="lec_material_error_file">Choose a material file first.</string>

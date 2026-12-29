@@ -21,11 +21,13 @@ import com.mamay.eduvark_newrepo.domain.usecase.SaveFeedbackUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 
 data class StudentMaterialsUiState(
     val isLoading: Boolean = true,
@@ -77,16 +79,17 @@ class StudentMaterialsViewModel @Inject constructor(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null, feedbackError = null) }
             try {
-                val topic = getTopicUseCase(topicId)
-                val materials = try {
-                    getMaterialsUseCase(topicId)
-                } catch (error: AppFailure.Api) {
-                    // A published topic without uploads is a designed empty state, not a failure.
-                    if (error.code == "MATERIAL_NOT_AVAILABLE") {
-                        emptyList()
-                    } else {
-                        throw error
+                // Both endpoints enforce topic access. Resolve topic errors first and
+                // cancel the materials request if the topic cannot be opened.
+                val (topic, materials) = supervisorScope {
+                    val pendingMaterials = async {
+                        try {
+                            getMaterialsUseCase(topicId)
+                        } catch (error: AppFailure.Api) {
+                            if (error.code == "MATERIAL_NOT_AVAILABLE") emptyList() else throw error
+                        }
                     }
+                    getTopicUseCase(topicId) to pendingMaterials.await()
                 }
                 val user = getMeUseCase()
                 val vark = user.activeVark
@@ -113,6 +116,8 @@ class StudentMaterialsViewModel @Inject constructor(
                     feedbackUpdatedAt = feedbackUpdatedAt,
                     feedbackError = feedbackError,
                 )
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: AppFailure) {
                 _state.update { it.copy(isLoading = false, error = error.message) }
             } catch (error: Exception) {

@@ -19,6 +19,9 @@ import com.mamay.eduvark_newrepo.domain.usecase.ReplaceMaterialFileUseCase
 import com.mamay.eduvark_newrepo.domain.usecase.UploadMaterialUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,11 +39,17 @@ data class FileDeletionNotice(
     @StringRes val messageRes: Int,
 )
 
+enum class FilePickState { IDLE, READING, SELECTED, FAILED }
+
 data class LecturerMaterialsUiState(
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
+    val filePick: FilePickState = FilePickState.IDLE,
+    val pickedFile: UploadPayload? = null,
     val topic: Topic? = null,
     val materials: List<Material> = emptyList(),
+    val lastCreatedId: String? = null,
+    val refreshFailed: Boolean = false,
     val error: String? = null,
     val actionError: String? = null,
     /** Status fisik berkas terakhir; tidak pernah berarti aksi materi gagal. */
@@ -48,14 +57,6 @@ data class LecturerMaterialsUiState(
 )
 
 private const val MAX_TITLE_LENGTH = 200
-
-/**
- * Perubahan materi sudah commit; kegagalan hanya pada pemuatan ulang daftar.
- * Pesan ini tidak boleh menyiratkan bahwa hapus/ganti gagal.
- */
-private const val COMMITTED_REFRESH_ERROR =
-    "Perubahan sudah tersimpan, tetapi daftar materi gagal dimuat ulang. " +
-        "Muat ulang halaman untuk melihat data terbaru."
 
 private enum class FileDeletionAction { DELETE, REPLACE }
 
@@ -142,6 +143,9 @@ class LecturerMaterialsViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(LecturerMaterialsUiState())
     val state: StateFlow<LecturerMaterialsUiState> = _state.asStateFlow()
+    private var fileRead: Job? = null
+    private var refreshJob: Job? = null
+    private var selection: PickedMaterialFile? = null
 
     init {
         load()
@@ -162,6 +166,8 @@ class LecturerMaterialsViewModel @Inject constructor(
                     topic = topic,
                     materials = materials,
                 )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: AppFailure) {
                 _state.update { it.copy(isLoading = false, error = error.message) }
             } catch (error: Exception) {
@@ -186,45 +192,95 @@ class LecturerMaterialsViewModel @Inject constructor(
             _state.update { it.copy(actionError = "URL harus menggunakan HTTPS.") }
             return
         }
-        if (_state.value.isSaving) return
+        if (!beginSave()) return
         viewModelScope.launch {
-            _state.update { it.copy(isSaving = true, actionError = null) }
-            try {
+            val created = try {
                 createLinkMaterialUseCase(topicId, cleanTitle, vark, url.trim())
-                refreshAfterChange()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: AppFailure) {
                 _state.update { it.copy(isSaving = false, actionError = error.message) }
+                return@launch
             } catch (error: Exception) {
                 _state.update { it.copy(isSaving = false, actionError = "Gagal menambah materi.") }
+                return@launch
+            }
+            onCreated(created)
+        }
+    }
+
+    internal fun selectFile(read: suspend () -> PickedMaterialFile) {
+        if (_state.value.isSaving || _state.value.filePick == FilePickState.READING) return
+        fileRead = viewModelScope.launch {
+            _state.update { it.copy(filePick = FilePickState.READING) }
+            try {
+                val file = read()
+                selection?.close()
+                selection = file
+                _state.update { it.copy(filePick = FilePickState.SELECTED, pickedFile = file.payload) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _state.update { it.copy(filePick = FilePickState.FAILED) }
             }
         }
     }
 
-    fun upload(title: String, vark: VarkType, payload: UploadPayload) {
+    fun consumeFilePick() {
+        _state.update { it.copy(filePick = FilePickState.IDLE) }
+    }
+
+    fun clearPickedFile() {
+        fileRead?.cancel()
+        fileRead = null
+        selection?.close()
+        selection = null
+        _state.update { it.copy(pickedFile = null, filePick = FilePickState.IDLE) }
+    }
+
+    override fun onCleared() {
+        clearPickedFile()
+    }
+
+    fun upload(title: String, vark: VarkType, fileReadError: String) {
         val cleanTitle = title.trim()
         validateTitle(cleanTitle)?.let { message ->
             _state.update { it.copy(actionError = message) }
             return
         }
-        if (_state.value.isSaving) return
+        if (_state.value.filePick == FilePickState.READING || selection == null || !beginSave()) return
         viewModelScope.launch {
-            _state.update { it.copy(isSaving = true, actionError = null) }
-            try {
-                uploadMaterialUseCase(topicId, cleanTitle, vark, payload)
-                refreshAfterChange()
+            // Penutupan form tidak boleh mengganggu pengiriman atau retry yang berjalan.
+            val file = selection ?: run {
+                _state.update { it.copy(isSaving = false) }
+                return@launch
+            }
+            selection = null
+            val created = try {
+                uploadMaterialUseCase(topicId, cleanTitle, vark, file.payload)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: AppFailure) {
-                _state.update { it.copy(isSaving = false, actionError = error.message) }
+                val message = if (error is AppFailure.UploadRead) fileReadError else error.message
+                _state.update { it.copy(isSaving = false, actionError = message) }
+                return@launch
             } catch (error: Exception) {
                 _state.update { it.copy(isSaving = false, actionError = "Gagal mengunggah materi.") }
+                return@launch
+            } finally {
+                if (_state.value.pickedFile === file.payload) selection = file else file.close()
             }
+            onCreated(created)
         }
     }
 
     fun delete(materialId: String) {
+        if (!beginSave()) return
         viewModelScope.launch {
-            _state.update { it.copy(isSaving = true, actionError = null) }
             val deletion = try {
                 deleteMaterialUseCase(materialId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: AppFailure) {
                 _state.update { it.copy(isSaving = false, actionError = error.message) }
                 return@launch
@@ -237,6 +293,7 @@ class LecturerMaterialsViewModel @Inject constructor(
             _state.update {
                 it.copy(
                     isSaving = false,
+                    materials = it.materials.filterNot { item -> item.id == materialId },
                     fileDeletionNotice = fileDeletionNotice(deletion, FileDeletionAction.DELETE),
                 )
             }
@@ -249,14 +306,20 @@ class LecturerMaterialsViewModel @Inject constructor(
      * objek lama belum terhapus, berkas baru tetap aktif dan UI menjelaskan
      * status fisiknya sesuai hasil backend.
      */
-    fun replaceFile(materialId: String, payload: UploadPayload) {
-        if (_state.value.isSaving) return
+    internal fun replaceFile(
+        materialId: String,
+        fileReadError: String,
+        read: suspend () -> PickedMaterialFile,
+    ) {
+        if (!beginSave()) return
         viewModelScope.launch {
-            _state.update { it.copy(isSaving = true, actionError = null) }
             val result = try {
-                replaceMaterialFileUseCase(materialId, payload)
+                read().use { file -> replaceMaterialFileUseCase(materialId, file.payload) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: AppFailure) {
-                _state.update { it.copy(isSaving = false, actionError = error.message) }
+                val message = if (error is AppFailure.UploadRead) fileReadError else error.message
+                _state.update { it.copy(isSaving = false, actionError = message) }
                 return@launch
             } catch (error: Exception) {
                 _state.update { it.copy(isSaving = false, actionError = "Gagal mengganti berkas.") }
@@ -265,6 +328,12 @@ class LecturerMaterialsViewModel @Inject constructor(
             _state.update {
                 it.copy(
                     isSaving = false,
+                    materials = it.materials.map { item ->
+                        val updated = result.material
+                        if (item.id == materialId && item.topicId == updated.topicId && item.vark == updated.vark) {
+                            updated
+                        } else item
+                    },
                     fileDeletionNotice = fileDeletionNotice(
                         result.previousFileDeletion,
                         FileDeletionAction.REPLACE,
@@ -279,10 +348,6 @@ class LecturerMaterialsViewModel @Inject constructor(
         _state.update { it.copy(fileDeletionNotice = null) }
     }
 
-    fun reportError(message: String) {
-        _state.update { it.copy(actionError = message, isSaving = false) }
-    }
-
     private fun validateTitle(title: String): String? = when {
         title.isEmpty() -> "Judul materi wajib diisi."
         title.length > MAX_TITLE_LENGTH ->
@@ -291,20 +356,47 @@ class LecturerMaterialsViewModel @Inject constructor(
         else -> null
     }
 
-    private suspend fun refreshAfterChange() {
-        val materials = getMaterialsUseCase(topicId)
-        _state.update { it.copy(isSaving = false, materials = materials) }
+    private fun beginSave(): Boolean {
+        if (_state.value.isSaving || _state.value.topic == null) return false
+        _state.update { it.copy(isSaving = true, actionError = null) }
+        return true
     }
 
-    /** Pemuatan ulang setelah commit; kegagalannya tidak membatalkan aksi materi. */
-    private suspend fun refreshAfterCommittedChange() {
-        try {
-            val materials = getMaterialsUseCase(topicId)
-            _state.update { it.copy(materials = materials) }
-        } catch (error: AppFailure) {
-            _state.update { it.copy(actionError = COMMITTED_REFRESH_ERROR) }
-        } catch (error: Exception) {
-            _state.update { it.copy(actionError = COMMITTED_REFRESH_ERROR) }
+    private fun onCreated(material: Material) {
+        clearPickedFile()
+        _state.update {
+            it.copy(
+                isSaving = false,
+                lastCreatedId = material.id,
+                materials = it.materials.filterNot { item -> item.id == material.id } + material,
+            )
+        }
+        refreshAfterCommittedChange()
+    }
+
+    fun retryRefresh() {
+        if (_state.value.refreshFailed && !_state.value.isSaving) refreshAfterCommittedChange()
+    }
+
+    /** Hanya GET daftar. Respons lama tidak boleh menimpa aksi yang lebih baru. */
+    private fun refreshAfterCommittedChange() {
+        refreshJob?.cancel()
+        _state.update { it.copy(refreshFailed = false) }
+        refreshJob = viewModelScope.launch {
+            try {
+                val materials = getMaterialsUseCase(topicId)
+                ensureActive()
+                _state.update { it.copy(materials = materials) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                ensureActive()
+                if (error is AppFailure.Api && error.accessDeniedOrNotFound) {
+                    _state.update { it.copy(topic = null, materials = emptyList(), error = error.message) }
+                } else {
+                    _state.update { it.copy(refreshFailed = true) }
+                }
+            }
         }
     }
 }

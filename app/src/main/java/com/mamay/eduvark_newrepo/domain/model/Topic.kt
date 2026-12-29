@@ -1,5 +1,7 @@
 package com.mamay.eduvark_newrepo.domain.model
 
+import java.io.InputStream
+
 enum class TopicStatus(val wireValue: String, val label: String) {
     DRAFT("DRAFT", "Draft"),
     PUBLISHED("PUBLISHED", "Terbit"),
@@ -54,8 +56,14 @@ data class Material(
 data class UploadPayload(
     val fileName: String,
     val mime: String,
-    val bytes: ByteArray,
-)
+    val sizeBytes: Long,
+    /** Buka ulang dari awal jika OkHttp perlu mengirim ulang setelah refresh sesi. */
+    val openStream: () -> InputStream,
+) {
+    companion object {
+        const val MAX_BYTES = 100L * 1024 * 1024
+    }
+}
 
 /**
  * Status penghapusan objek berkas di penyimpanan (R2) setelah aksi dosen.

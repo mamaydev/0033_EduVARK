@@ -72,6 +72,7 @@
     <string name="lec_material_topic_missing_title">Topik tidak ditemukan</string>
     <string name="lec_material_topic_missing_body">Materi tidak dapat dimuat karena topik tidak tersedia.</string>
     <string name="lec_material_retry">Muat ulang</string>
+    <string name="lec_material_saved_refresh_failed">Perubahan sudah tersimpan, tetapi daftar materi gagal dimuat ulang.</string>
     <string name="lec_material_error_title">Judul materi wajib diisi.</string>
     <string name="lec_material_error_link">Tautan materi wajib diisi.</string>
     <string name="lec_material_error_file">Pilih file materi terlebih dahulu.</string>

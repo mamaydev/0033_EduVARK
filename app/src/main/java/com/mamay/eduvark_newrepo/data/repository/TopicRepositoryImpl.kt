@@ -5,6 +5,7 @@ import com.mamay.eduvark_newrepo.data.remote.ApiExecutor
 import com.mamay.eduvark_newrepo.data.remote.dto.CreateTopicRequest
 import com.mamay.eduvark_newrepo.data.remote.dto.LinkMaterialRequest
 import com.mamay.eduvark_newrepo.data.remote.dto.MaterialDto
+import com.mamay.eduvark_newrepo.data.remote.dto.MaterialResponse
 import com.mamay.eduvark_newrepo.data.remote.dto.ReorderTopicsRequest
 import com.mamay.eduvark_newrepo.data.remote.dto.TopicDto
 import com.mamay.eduvark_newrepo.data.remote.dto.UpdateTopicRequest
@@ -26,8 +27,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 
 @Singleton
@@ -97,7 +96,8 @@ class TopicRepositoryImpl @Inject constructor(
 
     override suspend fun listLecturerMaterials(topicId: String): List<Material> {
         val response = executor.execute { api.listLecturerMaterials(topicId) }
-        return response.data.orEmpty().map { it.toDomain() }
+        if (response.error != null) throw AppFailure.Unknown
+        return response.data?.map { it.toDomain(topicId) } ?: throw AppFailure.Unknown
     }
 
     override suspend fun downloadMaterialContent(materialId: String): ByteArray {
@@ -178,8 +178,7 @@ class TopicRepositoryImpl @Inject constructor(
                 LinkMaterialRequest(title = title, vark = vark.wireValue, url = url),
             )
         }
-        val data = response.data ?: throw AppFailure.Unknown
-        return data.toDomain()
+        return response.createdMaterial(topicId, vark, MaterialKind.LINK)
     }
 
     override suspend fun uploadFileMaterial(
@@ -192,11 +191,17 @@ class TopicRepositoryImpl @Inject constructor(
         val titleBody = title.toRequestBody("text/plain".toMediaType())
         val varkBody = vark.wireValue.toRequestBody("text/plain".toMediaType())
 
-        val response = executor.execute {
+        val response = executor.executeUpload {
             api.uploadFileMaterial(topicId, filePart, titleBody, varkBody)
         }
-        val data = response.data ?: throw AppFailure.Unknown
-        return data.toDomain()
+        return response.createdMaterial(topicId, vark, MaterialKind.FILE)
+    }
+
+    private fun MaterialResponse.createdMaterial(topicId: String, vark: VarkType, kind: MaterialKind): Material {
+        if (error != null) throw AppFailure.Unknown
+        val material = data?.toDomain(topicId) ?: throw AppFailure.Unknown
+        if (material.vark != vark || material.kind != kind) throw AppFailure.Unknown
+        return material
     }
 
     override suspend fun deleteMaterial(materialId: String): FileDeletionStatus {
@@ -213,27 +218,18 @@ class TopicRepositoryImpl @Inject constructor(
         materialId: String,
         payload: UploadPayload,
     ): FileReplacementResult {
-        val response = executor.execute {
+        val response = executor.executeUpload {
             api.replaceMaterialFile(materialId, payload.toFilePart())
         }
         val data = response.data ?: throw AppFailure.Unknown
+        if (response.error != null || !data.material.id.equals(materialId, ignoreCase = true) ||
+            data.material.kind != MaterialKind.FILE.wireValue
+        ) {
+            throw AppFailure.Unknown
+        }
         return FileReplacementResult(
             material = data.material.toDomain(),
             previousFileDeletion = FileDeletionStatus.fromWire(data.previousFileDeletion),
-        )
-    }
-
-    private fun UploadPayload.toFilePart(): MultipartBody.Part {
-        val mediaType = mime.toMediaTypeOrNull()
-            ?: throw AppFailure.Api(
-                code = "INVALID_FILE_TYPE",
-                message = "Tipe file tidak dikenali.",
-                statusCode = 422,
-            )
-        return MultipartBody.Part.createFormData(
-            name = "file",
-            filename = fileName,
-            body = bytes.toRequestBody(mediaType),
         )
     }
 
@@ -251,7 +247,10 @@ class TopicRepositoryImpl @Inject constructor(
         )
     }
 
-    private fun MaterialDto.toDomain(): Material {
+    private fun MaterialDto.toDomain(expectedTopicId: String? = null): Material {
+        if (expectedTopicId != null && (id.isBlank() || !topicId.equals(expectedTopicId, ignoreCase = true))) {
+            throw AppFailure.Unknown
+        }
         val parsedVark = VarkType.fromWire(vark) ?: throw AppFailure.Unknown
         val parsedKind = MaterialKind.fromWire(kind) ?: throw AppFailure.Unknown
         return Material(
