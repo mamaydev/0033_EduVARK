@@ -5,8 +5,6 @@
     <string name="lec_topic_screen_title_delete">Hapus topik</string>
     <string name="lec_topic_screen_title_editor">Detail topik</string>
     <string name="lec_topic_screen_title_list">Topik pembelajaran</string>
-    <string name="lec_topic_eyebrow_class">Matakuliah IBD</string>
-    <string name="lec_topic_headline">Susun perjalanan\nbelajar kelas.</string>
     <string name="lec_topic_count_summary">%1$d terbit · %2$d draf</string>
     <string name="lec_topic_create">+ Buat topik</string>
     <string name="lec_topic_search_label">Cari topik</string>
@@ -14,7 +12,6 @@
     <string name="lec_topic_empty">Belum ada topik. Buat topik pertama untuk kelas ini.</string>
     <string name="lec_topic_empty_search">Tidak ada topik yang cocok dengan \"%1$s\".</string>
     <string name="lec_topic_order_hint">Gunakan kontrol urutan untuk mengatur daftar yang akan dilihat mahasiswa.</string>
-    <string name="lec_topic_card_order">Urutan %1$s</string>
     <string name="lec_topic_menu_content_desc">Aksi topik</string>
     <string name="lec_topic_menu_case">Atur studi kasus</string>
     <string name="lec_topic_menu_analytics">Analitik topik</string>
@@ -157,7 +154,7 @@
     <string name="lec_case_chip">KINESTHETIC • STUDI KASUS</string>
     <string name="lec_case_headline">Rancang studi kasus</string>
     <string name="lec_case_topic">Topik: %1$s</string>
-    <string name="lec_case_empty_body">Topik ini belum punya studi kasus. Simpan rancangan pertama.</string>
+    <string name="lec_case_empty_body">Topik ini belum memiliki studi kasus. Isi instruksi dan tentukan tenggat untuk membuatnya.</string>
     <string name="lec_case_body">Atur penjelasan teori, instruksi, dan tenggat pengumpulan.</string>
     <string name="lec_case_no_material_notice">Belum ada materi Kinesthetic. Unggah PDF pendukung agar mahasiswa bisa membacanya sebelum menjawab.</string>
     <string name="lec_case_material_ready_notice">%1$d materi Kinesthetic siap dibaca mahasiswa.</string>
@@ -172,7 +169,7 @@
     <string name="lec_case_time_label">Waktu deadline</string>
     <string name="lec_case_timezone_label">Zona waktu tampilan</string>
     <string name="lec_case_timezone_value">UTC+07:00</string>
-    <string name="lec_case_timezone_helper">Contoh rancangan; zona waktu final diperiksa.</string>
+    <string name="lec_case_timezone_helper">Tenggat ditampilkan dalam WIB dan disimpan dalam UTC.</string>
     <string name="lec_case_saved_deadline">Tenggat tersimpan: %1$s</string>
     <string name="lec_case_locked_notice">Tenggat terkunci karena sudah ada pengumpulan. Instruksi masih dapat diubah.</string>
     <string name="lec_case_rules_notice">Jawaban teks 1–10.000 karakter, satu kali kirim, tanpa draft. Validasi tenggat memakai waktu server.</string>

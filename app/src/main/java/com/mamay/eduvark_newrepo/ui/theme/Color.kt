@@ -7,15 +7,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import com.mamay.eduvark_newrepo.R
 
-/**
- * Dark palette of the redesigned EduVARK mockups in `docs/Desain/redesain`
- * (artboards "Tema gelap · 01…40").
- *
- * The literal colour values live in `res/values/colors.xml`; this class only
- * exposes them with semantic names. Screens read the palette through
- * [EduTheme.colors] so Kotlin code never hardcodes a colour.
- */
+/** Semantic colours shared by XML resources and Compose. */
 data class EduPalette(
+    val brand: Color = Color.Unspecified,
+    val brandTint: Color = Color.Unspecified,
+    val gold: Color = Color.Unspecified,
+    val soft: Color = Color.Unspecified,
+    val navSurface: Color = Color.Unspecified,
+    val navInactive: Color = Color.Unspecified,
+    val navLabel: Color = Color.Unspecified,
     // surfaces
     val page: Color = Color.Unspecified,
     val surface: Color = Color.Unspecified,
@@ -56,6 +56,13 @@ val LocalEduPalette = staticCompositionLocalOf { EduPalette() }
 @Composable
 @ReadOnlyComposable
 fun eduPalette(): EduPalette = EduPalette(
+    brand = colorResource(R.color.eduvark_brand),
+    brandTint = colorResource(R.color.eduvark_brand_tint),
+    gold = colorResource(R.color.eduvark_gold),
+    soft = colorResource(R.color.eduvark_soft),
+    navSurface = colorResource(R.color.eduvark_nav_surface),
+    navInactive = colorResource(R.color.eduvark_nav_inactive),
+    navLabel = colorResource(R.color.eduvark_nav_label),
     page = colorResource(R.color.eduvark_page),
     surface = colorResource(R.color.eduvark_surface),
     lavender = colorResource(R.color.eduvark_lavender),

@@ -1,5 +1,6 @@
 package com.mamay.eduvark_newrepo.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,11 +9,12 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -28,8 +30,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -52,16 +58,32 @@ private fun topBarTitle() = TextStyle(
 )
 
 @Composable
-private fun brandTitle() = TextStyle(
-    fontFamily = EduFontFamily,
-    fontWeight = FontWeight.ExtraBold,
-    fontSize = dimenSp(R.dimen.text_size_20),
-    lineHeight = dimenSp(R.dimen.text_size_26),
-    letterSpacing = (-0.3).sp,
-    color = EduTheme.colors.ink,
-)
+fun EduWordmark(modifier: Modifier = Modifier, large: Boolean = false) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (large) 10.dp else 6.dp),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.edu_book),
+            contentDescription = null,
+            // Trim the icon's transparent top and bottom margins to match the text line.
+            modifier = if (large) Modifier.size(50.dp, 38.dp) else Modifier.size(32.dp, 26.dp),
+            contentScale = ContentScale.Crop,
+        )
+        Text(
+            text = stringResource(R.string.app_name),
+            style = EduTheme.type.display.copy(
+                fontSize = if (large) 30.sp else 20.sp,
+                lineHeight = if (large) 38.sp else 26.sp,
+                letterSpacing = if (large) (-1.1).sp else (-0.6).sp,
+            ),
+            color = EduTheme.colors.brand,
+            maxLines = 1,
+        )
+    }
+}
 
-/** Transparent (page-coloured) top bar with a centred title, matching the designs. */
 @Composable
 fun EduTopBar(
     title: String,
@@ -76,17 +98,17 @@ fun EduTopBar(
             .background(EduTheme.colors.page)
             .statusBarsPadding(),
     ) {
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(dimen(R.dimen.size_56))
-                .padding(horizontal = dimen(R.dimen.space_12)),
+                .heightIn(min = dimen(R.dimen.size_56))
+                .padding(start = if (onBack == null) 20.dp else 8.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) {
                 Box(
                     modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .size(dimen(R.dimen.size_40))
+                        .size(dimen(R.dimen.size_48))
                         .clip(CircleShape)
                         .clickable(onClick = onBack),
                     contentAlignment = Alignment.Center,
@@ -99,30 +121,30 @@ fun EduTopBar(
                     )
                 }
             }
-            Text(
-                text = title,
-                style = if (brand) brandTitle() else topBarTitle(),
-                modifier = Modifier.align(Alignment.Center),
-            )
-            if (action != null) {
-                Box(modifier = Modifier.align(Alignment.CenterEnd)) {
-                    action()
-                }
+            if (brand) {
+                EduWordmark(modifier = Modifier.weight(1f).semantics { paneTitle = title })
+            } else {
+                Text(
+                    text = title,
+                    style = topBarTitle(),
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                )
             }
+            action?.invoke()
         }
     }
 }
 
 /**
- * Standard screen scaffold: dark page background and transparent top bar.
+ * Standard screen scaffold: white page background and transparent top bar.
  *
  * Screens do not own the bottom bar anymore; the signed-in shell renders one
  * persistent bar outside the NavHost for every destination of the active role.
  */
 @Composable
 fun EduScreen(
-    title: String? = null,
     modifier: Modifier = Modifier,
+    title: String? = null,
     onBack: (() -> Unit)? = null,
     brand: Boolean = false,
     topBarAction: (@Composable () -> Unit)? = null,
@@ -147,11 +169,11 @@ fun EduScreen(
     )
 }
 
-/** Vertically scrollable page body with the design's 24dp gutters. */
+/** Scrollable body for short forms and detail pages. */
 @Composable
 fun ScrollColumn(
     modifier: Modifier = Modifier,
-    horizontalPadding: Dp = dimen(R.dimen.dimen_24),
+    horizontalPadding: Dp = dimen(R.dimen.space_20),
     spacing: Dp = dimen(R.dimen.dimen_16),
     content: @Composable ColumnScope.() -> Unit,
 ) {

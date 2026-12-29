@@ -20,14 +20,22 @@
     <string name="st_material_topic_bar">Topik %1$s • %2$s</string>
     <string name="st_material_topic_default">Topik</string>
 
-    <!-- Video player -->
+    <!-- Primary material card -->
+    <string name="st_material_image_eyebrow">GAMBAR</string>
+    <string name="st_material_image_view">Lihat gambar</string>
+    <string name="st_material_pdf_eyebrow">DOKUMEN PDF</string>
+    <string name="st_material_document_open">Buka dokumen</string>
+    <string name="st_material_link_eyebrow">TAUTAN EKSTERNAL</string>
+    <string name="st_material_link_open">Buka tautan</string>
+    <string name="st_material_file_eyebrow">BERKAS</string>
+    <string name="st_material_file_open">Buka berkas</string>
     <string name="st_material_video_eyebrow">VIDEO PEMBELAJARAN</string>
     <string name="st_material_video_play">Putar video</string>
     <string name="st_material_video_meta_default">Video</string>
 
     <!-- Audio player -->
+    <string name="st_material_audio_eyebrow">AUDIO PEMBELAJARAN</string>
     <string name="st_material_audio_play">Putar audio</string>
-    <string name="st_material_audio_meta_default">Audio</string>
 
     <!-- Read/write module -->
     <string name="st_material_read_eyebrow">Modul • %1$s</string>
@@ -44,7 +52,7 @@
 
     <!-- Saved feedback state -->
     <string name="st_material_saved_eyebrow">Feedback tersimpan</string>
-    <string name="st_material_saved_title">Pemahamannmu\nsudah dicatat.</string>
+    <string name="st_material_saved_title">Pemahamanmu\nsudah dicatat.</string>
     <string name="st_material_saved_body">Kamu bisa memperbarui feedback untuk topik dan format yang sama.</string>
     <string name="st_material_saved_meta">%1$s • Feedback terbaru</string>
     <string name="st_material_saved_notice">Nilai terbaru menggantikan feedback sebelumnya pada topik dan kategori ini. Feedback kategori lain tetap tersimpan.</string>
@@ -64,6 +72,7 @@
     <string name="st_material_section_audio">Tentang rekaman ini</string>
     <string name="st_material_section_read">Isi modul</string>
     <string name="st_material_section_default">Tentang materi ini</string>
+    <string name="st_material_other">Materi lainnya</string>
 
     <!-- Case study screen titles -->
     <string name="st_case_title_status">Status pengumpulan</string>

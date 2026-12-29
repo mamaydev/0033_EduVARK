@@ -30,14 +30,12 @@
     <string name="nav_profil">Profil</string>
 
     <!-- Login -->
-    <string name="auth_hero_eyebrow">EDUVARK</string>
-    <string name="auth_hero_title">Satu kelas.\nBanyak cara\nmemahami.</string>
-    <string name="auth_welcome_eyebrow">Selamat datang</string>
-    <string name="auth_title">Masuk untuk belajar</string>
-    <string name="auth_login_id_label">NIM/NIDN</string>
-    <string name="auth_login_id_placeholder">NIM / NIDN</string>
+    <string name="auth_title">Selamat datang</string>
+    <string name="auth_login_subtitle">Masuk untuk melanjutkan ke EduVARK.</string>
+    <string name="auth_login_id_label">NIM, NIDN, atau ID Admin</string>
+    <string name="auth_login_id_placeholder">Masukkan 10 atau 11 digit</string>
     <string name="auth_password_label">Kata sandi</string>
-    <string name="auth_password_placeholder">Password</string>
+    <string name="auth_password_placeholder">Masukkan kata sandi</string>
     <string name="auth_password_leading">kata sandi</string>
     <string name="auth_submit">Masuk</string>
     <string name="auth_submit_loading">Memproses…</string>

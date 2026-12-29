@@ -20,14 +20,22 @@
     <string name="st_material_topic_bar">Topic %1$s • %2$s</string>
     <string name="st_material_topic_default">Topic</string>
 
-    <!-- Video player -->
+    <!-- Primary material card -->
+    <string name="st_material_image_eyebrow">IMAGE</string>
+    <string name="st_material_image_view">View image</string>
+    <string name="st_material_pdf_eyebrow">PDF DOCUMENT</string>
+    <string name="st_material_document_open">Open document</string>
+    <string name="st_material_link_eyebrow">EXTERNAL LINK</string>
+    <string name="st_material_link_open">Open link</string>
+    <string name="st_material_file_eyebrow">FILE</string>
+    <string name="st_material_file_open">Open file</string>
     <string name="st_material_video_eyebrow">LEARNING VIDEO</string>
     <string name="st_material_video_play">Play video</string>
     <string name="st_material_video_meta_default">Video</string>
 
     <!-- Audio player -->
+    <string name="st_material_audio_eyebrow">LEARNING AUDIO</string>
     <string name="st_material_audio_play">Play audio</string>
-    <string name="st_material_audio_meta_default">Audio</string>
 
     <!-- Read/write module -->
     <string name="st_material_read_eyebrow">Module • %1$s</string>
@@ -44,6 +52,7 @@
 
     <!-- Saved feedback state -->
     <string name="st_material_saved_eyebrow">Feedback saved</string>
+    <string name="st_material_other">Other materials</string>
     <string name="st_material_saved_title">Your understanding\nhas been recorded.</string>
     <string name="st_material_saved_body">You can update your feedback for the same topic and format.</string>
     <string name="st_material_saved_meta">%1$s • Latest feedback</string>

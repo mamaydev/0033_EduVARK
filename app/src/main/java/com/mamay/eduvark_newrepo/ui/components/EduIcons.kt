@@ -5,10 +5,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
-import com.mamay.eduvark_newrepo.R
-import com.mamay.eduvark_newrepo.ui.theme.EduResources
 
 /**
  * Thin outline icon set that mirrors the iconography of the UI designs.
@@ -18,75 +17,155 @@ import com.mamay.eduvark_newrepo.ui.theme.EduResources
 object EduIcons {
     private const val STROKE = 1.8f
 
-    private fun icon(name: String, block: ImageVector.Builder.() -> Unit): ImageVector =
+    // Build each vector once on first use. Its intrinsic size matches the 24-unit viewport.
+    private fun icon(name: String, block: ImageVector.Builder.() -> Unit) = lazy {
         ImageVector.Builder(
             name = name,
-            defaultWidth = EduResources.dp(R.dimen.dimen_24),
-            defaultHeight = EduResources.dp(R.dimen.dimen_24),
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
             viewportWidth = 24f,
             viewportHeight = 24f,
         ).apply(block).build()
+    }
 
-    val ChevronLeft: ImageVector = icon("chevronLeft") {
+    private fun outline(name: String, draw: PathBuilder.() -> Unit) = icon(name) {
+        path(
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = STROKE,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) { draw() }
+    }
+
+    val Lock by outline("lock") {
+        moveTo(7f, 10f)
+        verticalLineTo(7f)
+        curveTo(7f, 0.5f, 17f, 0.5f, 17f, 7f)
+        verticalLineTo(10f)
+        moveTo(6f, 10f)
+        horizontalLineTo(18f)
+        quadTo(20f, 10f, 20f, 12f)
+        verticalLineTo(19f)
+        quadTo(20f, 21f, 18f, 21f)
+        horizontalLineTo(6f)
+        quadTo(4f, 21f, 4f, 19f)
+        verticalLineTo(12f)
+        quadTo(4f, 10f, 6f, 10f)
+        close()
+        moveTo(12f, 14.5f)
+        verticalLineTo(16.5f)
+    }
+
+    val Database by outline("database") {
+        moveTo(3f, 5.5f)
+        curveTo(3f, 1f, 21f, 1f, 21f, 5.5f)
+        curveTo(21f, 10f, 3f, 10f, 3f, 5.5f)
+        close()
+        moveTo(3f, 5.5f)
+        verticalLineTo(18.5f)
+        curveTo(3f, 23f, 21f, 23f, 21f, 18.5f)
+        verticalLineTo(5.5f)
+        moveTo(3f, 12f)
+        curveTo(3f, 16.5f, 21f, 16.5f, 21f, 12f)
+    }
+
+    val Presentation by outline("presentation") {
+        moveTo(2f, 3f)
+        horizontalLineTo(22f)
+        moveTo(3f, 3f)
+        verticalLineTo(14f)
+        quadTo(3f, 16f, 5f, 16f)
+        horizontalLineTo(19f)
+        quadTo(21f, 16f, 21f, 14f)
+        verticalLineTo(3f)
+        moveTo(7f, 21f)
+        lineTo(12f, 16f)
+        lineTo(17f, 21f)
+    }
+
+    val Notebook by outline("notebook") {
+        moveTo(14f, 3f)
+        horizontalLineTo(6f)
+        quadTo(4f, 3f, 4f, 5f)
+        verticalLineTo(19f)
+        quadTo(4f, 21f, 6f, 21f)
+        horizontalLineTo(17f)
+        quadTo(19f, 21f, 19f, 19f)
+        verticalLineTo(14f)
+        moveTo(2.5f, 7f)
+        horizontalLineTo(6f)
+        moveTo(2.5f, 12f)
+        horizontalLineTo(6f)
+        moveTo(2.5f, 17f)
+        horizontalLineTo(6f)
+        moveTo(11f, 15f)
+        lineTo(12f, 11f)
+        lineTo(20f, 3f)
+        lineTo(23f, 6f)
+        lineTo(15f, 14f)
+        close()
+    }
+
+    val ChevronLeft: ImageVector by icon("chevronLeft") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(15f, 5f); lineTo(8f, 12f); lineTo(15f, 19f)
         }
     }
 
-    val ChevronRight: ImageVector = icon("chevronRight") {
+    val ChevronRight: ImageVector by icon("chevronRight") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(9f, 5f); lineTo(16f, 12f); lineTo(9f, 19f)
         }
     }
 
-    val ChevronDown: ImageVector = icon("chevronDown") {
+    val ChevronDown: ImageVector by icon("chevronDown") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(6f, 9f); lineTo(12f, 15f); lineTo(18f, 9f)
         }
     }
 
-    val ArrowRight: ImageVector = icon("arrowRight") {
+    val ArrowRight: ImageVector by icon("arrowRight") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = STROKE, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(4f, 12f); lineTo(19f, 12f)
             moveTo(13f, 6f); lineTo(19f, 12f); lineTo(13f, 18f)
         }
     }
 
-    val ArrowUpRight: ImageVector = icon("arrowUpRight") {
+    val ArrowUpRight: ImageVector by icon("arrowUpRight") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = STROKE, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(7f, 17f); lineTo(17f, 7f)
             moveTo(9f, 7f); lineTo(17f, 7f); lineTo(17f, 15f)
         }
     }
 
-    val ArrowUp: ImageVector = icon("arrowUp") {
+    val ArrowUp: ImageVector by icon("arrowUp") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = STROKE, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(12f, 19f); lineTo(12f, 5f)
             moveTo(6f, 11f); lineTo(12f, 5f); lineTo(18f, 11f)
         }
     }
 
-    val Plus: ImageVector = icon("plus") {
+    val Plus: ImageVector by icon("plus") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(12f, 5f); lineTo(12f, 19f)
             moveTo(5f, 12f); lineTo(19f, 12f)
         }
     }
 
-    val Check: ImageVector = icon("check") {
+    val Check: ImageVector by icon("check") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = 2.2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(5f, 12.5f); lineTo(10f, 17.5f); lineTo(19f, 7f)
         }
     }
 
-    val Close: ImageVector = icon("close") {
+    val Close: ImageVector by icon("close") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(6f, 6f); lineTo(18f, 18f)
             moveTo(18f, 6f); lineTo(6f, 18f)
         }
     }
 
-    val Search: ImageVector = icon("search") {
+    val Search: ImageVector by icon("search") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = STROKE, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(11f, 4f)
             curveTo(14.9f, 4f, 18f, 7.1f, 18f, 11f)
@@ -98,7 +177,7 @@ object EduIcons {
         }
     }
 
-    val More: ImageVector = icon("more") {
+    val More: ImageVector by icon("more") {
         path(fill = SolidColor(Color.Black)) {
             moveTo(12f, 10.4f)
             curveTo(12.9f, 10.4f, 13.6f, 11.1f, 13.6f, 12f)
@@ -121,7 +200,7 @@ object EduIcons {
         }
     }
 
-    val Home: ImageVector = icon("home") {
+    val Home: ImageVector by icon("home") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = STROKE, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(4f, 11f); lineTo(12f, 4f); lineTo(20f, 11f)
             moveTo(6f, 10f); lineTo(6f, 20f); lineTo(18f, 20f); lineTo(18f, 10f)
@@ -129,7 +208,7 @@ object EduIcons {
         }
     }
 
-    val Book: ImageVector = icon("book") {
+    val Book: ImageVector by icon("book") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = STROKE, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(12f, 6.5f)
             curveTo(10.3f, 4.9f, 7.4f, 4.4f, 4f, 5f)
@@ -143,7 +222,7 @@ object EduIcons {
         }
     }
 
-    val Person: ImageVector = icon("person") {
+    val Person: ImageVector by icon("person") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = STROKE, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(12f, 4.2f)
             curveTo(14.1f, 4.2f, 15.8f, 5.9f, 15.8f, 8f)
@@ -157,7 +236,7 @@ object EduIcons {
         }
     }
 
-    val People: ImageVector = icon("people") {
+    val People: ImageVector by icon("people") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = STROKE, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(9f, 5.2f)
             curveTo(10.8f, 5.2f, 12.2f, 6.6f, 12.2f, 8.4f)
@@ -176,7 +255,7 @@ object EduIcons {
         }
     }
 
-    val Checklist: ImageVector = icon("checklist") {
+    val Checklist: ImageVector by icon("checklist") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = STROKE, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(5f, 4.5f)
             lineTo(19f, 4.5f)
@@ -192,7 +271,7 @@ object EduIcons {
         }
     }
 
-    val Chart: ImageVector = icon("chart") {
+    val Chart: ImageVector by icon("chart") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = STROKE, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(4f, 20f); lineTo(20f, 20f)
             moveTo(7f, 20f); lineTo(7f, 13f)
@@ -201,7 +280,7 @@ object EduIcons {
         }
     }
 
-    val Play: ImageVector = icon("play") {
+    val Play: ImageVector by icon("play") {
         path(fill = SolidColor(Color.Black)) {
             moveTo(8f, 5.5f)
             lineTo(19f, 12f)
@@ -210,7 +289,7 @@ object EduIcons {
         }
     }
 
-    val Expand: ImageVector = icon("expand") {
+    val Expand: ImageVector by icon("expand") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = STROKE, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(4f, 9f); lineTo(4f, 4f); lineTo(9f, 4f)
             moveTo(15f, 4f); lineTo(20f, 4f); lineTo(20f, 9f)
@@ -219,7 +298,7 @@ object EduIcons {
         }
     }
 
-    val Logout: ImageVector = icon("logout") {
+    val Logout: ImageVector by icon("logout") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = STROKE, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(14f, 4.5f); lineTo(6f, 4.5f); lineTo(6f, 19.5f); lineTo(14f, 19.5f)
             moveTo(17f, 12f); lineTo(10f, 12f)
@@ -227,7 +306,7 @@ object EduIcons {
         }
     }
 
-    val Eye: ImageVector = icon("eye") {
+    val Eye: ImageVector by icon("eye") {
         path(
             stroke = SolidColor(Color.Black),
             strokeLineWidth = STROKE,
@@ -249,7 +328,7 @@ object EduIcons {
         }
     }
 
-    val EyeOff: ImageVector = icon("eyeOff") {
+    val EyeOff: ImageVector by icon("eyeOff") {
         path(
             stroke = SolidColor(Color.Black),
             strokeLineWidth = STROKE,
@@ -271,7 +350,7 @@ object EduIcons {
         }
     }
 
-    val Info: ImageVector = icon("info") {
+    val Info: ImageVector by icon("info") {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = STROKE, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             moveTo(12f, 4f)
             curveTo(16.4f, 4f, 20f, 7.6f, 20f, 12f)

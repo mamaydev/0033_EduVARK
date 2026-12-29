@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="native_home_topic_count">
+        <item quantity="other">%1$d topik</item>
+    </plurals>
+    <string name="native_home_topic_formats">%1$d dari 4 kategori</string>
+    <string name="native_home_lecturer">Dosen pengampu</string>
+    <string name="native_home_accounts">Pengguna EduVARK</string>
+    <string name="native_home_account_roles">Pengguna per peran</string>
+</resources>

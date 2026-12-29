@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -28,26 +29,27 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import com.mamay.eduvark_newrepo.ui.theme.EduTheme
 import com.mamay.eduvark_newrepo.R
+import com.mamay.eduvark_newrepo.ui.theme.EduTheme
 import com.mamay.eduvark_newrepo.ui.theme.dimen
 
 @Composable
 @ReadOnlyComposable
-private fun fieldShape() = RoundedCornerShape(dimen(R.dimen.radius_12))
+private fun fieldShape() = RoundedCornerShape(dimen(R.dimen.radius_14))
 
 /** Small caption placed above an input, matching the designs. */
 @Composable
@@ -73,31 +75,55 @@ fun EduField(
     keyboardType: KeyboardType = KeyboardType.Text,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     textStyle: TextStyle = EduTheme.type.body.copy(color = EduTheme.colors.ink),
+    leadingIcon: ImageVector? = null,
+    imeAction: ImeAction = ImeAction.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val borderColor = if (error) EduTheme.colors.danger else EduTheme.colors.fieldBorder
+    var focused by remember { mutableStateOf(false) }
+    val borderColor = when {
+        error -> EduTheme.colors.danger
+        focused -> EduTheme.colors.brand
+        else -> EduTheme.colors.fieldBorder
+    }
+    val shape = fieldShape()
+    val borderWidth = dimen(if (focused) R.dimen.size_1_6 else R.dimen.size_1)
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         enabled = enabled,
         singleLine = singleLine,
         textStyle = textStyle,
-        cursorBrush = SolidColor(EduTheme.colors.lime),
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        cursorBrush = SolidColor(EduTheme.colors.brand),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
+        keyboardActions = keyboardActions,
         visualTransformation = visualTransformation,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = minHeight)
-            .clip(fieldShape())
-            .border(dimen(R.dimen.size_1), borderColor, fieldShape()),
+            .onFocusChanged { focused = it.isFocused }
+            .clip(shape)
+            .border(borderWidth, borderColor, shape),
         decorationBox = { innerTextField ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = minHeight)
-                    .padding(horizontal = dimen(R.dimen.space_16)),
+                    .padding(
+                        start = dimen(R.dimen.space_14),
+                        end = dimen(if (trailing == null) R.dimen.space_14 else R.dimen.space_4),
+                    ),
                 verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
             ) {
+                if (leadingIcon != null) {
+                    Icon(
+                        imageVector = leadingIcon,
+                        contentDescription = null,
+                        tint = EduTheme.colors.muted,
+                        modifier = Modifier.size(dimen(R.dimen.size_20)),
+                    )
+                    Spacer(Modifier.width(dimen(R.dimen.space_10)))
+                }
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -135,8 +161,11 @@ fun PasswordField(
     error: Boolean = false,
     fieldLabel: String? = null,
     leadingLabel: String? = null,
+    leadingIcon: ImageVector? = null,
+    onDone: (() -> Unit)? = null,
 ) {
-    var visible by rememberSaveable { mutableStateOf(false) }
+    var visible by remember { mutableStateOf(false) }
+    val mask = remember { PasswordVisualTransformation() }
     val label = leadingLabel ?: stringResource(R.string.common_password)
     Column(modifier = modifier.fillMaxWidth()) {
         if (fieldLabel != null) {
@@ -149,11 +178,14 @@ fun PasswordField(
             enabled = enabled,
             error = error,
             keyboardType = KeyboardType.Password,
-            visualTransformation = if (visible) {
-                VisualTransformation.None
+            leadingIcon = leadingIcon,
+            imeAction = if (onDone == null) ImeAction.Default else ImeAction.Done,
+            keyboardActions = if (onDone == null) {
+                KeyboardActions.Default
             } else {
-                PasswordVisualTransformation()
+                KeyboardActions(onDone = { onDone() })
             },
+            visualTransformation = if (visible) VisualTransformation.None else mask,
             trailing = {
                 IconButton(onClick = { visible = !visible }) {
                     Icon(
@@ -163,7 +195,7 @@ fun PasswordField(
                         } else {
                             stringResource(R.string.common_show_password, label)
                         },
-                        tint = EduTheme.colors.muted,
+                        tint = EduTheme.colors.ink,
                         modifier = Modifier.size(dimen(R.dimen.size_20)),
                     )
                 }
@@ -295,7 +327,7 @@ fun EduRadioRow(
                 .clip(CircleShape)
                 .border(
                     width = dimen(R.dimen.size_1_6),
-                    color = if (selected) EduTheme.colors.lime else EduTheme.colors.mutedSoft,
+                color = if (selected) EduTheme.colors.brand else EduTheme.colors.mutedSoft,
                     shape = CircleShape,
                 ),
             contentAlignment = Alignment.Center,
@@ -305,7 +337,7 @@ fun EduRadioRow(
                     modifier = Modifier
                         .size(dimen(R.dimen.size_9))
                         .clip(CircleShape)
-                        .background(EduTheme.colors.lime),
+                        .background(EduTheme.colors.brand),
                 )
             }
         }
@@ -313,7 +345,7 @@ fun EduRadioRow(
         Text(
             text = label,
             style = EduTheme.type.bodyStrong.copy(
-                color = if (selected) EduTheme.colors.lime else EduTheme.colors.ink,
+                color = if (selected) EduTheme.colors.brand else EduTheme.colors.ink,
             ),
         )
     }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -111,10 +110,7 @@ internal fun splashRemainingMillis(
     minimumMillis: Long = SPLASH_MIN_DURATION_MILLIS,
 ): Long = (minimumMillis - (nowMillis - startedAtMillis)).coerceAtLeast(0L)
 
-/**
- * Visual-only cold-start splash. The status bar and navigation bar are the real
- * system bars; the mock ones in the design JPEG are deliberately not drawn.
- */
+/** Cold-start branding, centered inside the system insets. */
 @Composable
 internal fun SplashScreen(modifier: Modifier = Modifier) {
     Box(
@@ -131,20 +127,17 @@ internal fun SplashScreen(modifier: Modifier = Modifier) {
             val compact = maxHeight < 480.dp
             val logoWidth = if (compact) dimen(R.dimen.size_78) else dimen(R.dimen.dimen_120)
             val logoHeight = if (compact) dimen(R.dimen.size_56) else dimen(R.dimen.dimen_96)
-            val logoGap = if (compact) dimen(R.dimen.space_16) else dimen(R.dimen.space_64)
-            val taglineGap = if (compact) dimen(R.dimen.space_8) else dimen(R.dimen.space_24)
-            val bottomPadding = if (compact) dimen(R.dimen.space_16) else dimen(R.dimen.size_72)
-            val groupOffset = if (compact) dimen(R.dimen.dimen_0) else dimen(R.dimen.space_40)
+            val logoGap = if (compact) 8.dp else 18.dp
+            val taglineGap = if (compact) 4.dp else 12.dp
 
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .offset(y = groupOffset)
                     .padding(horizontal = dimen(R.dimen.space_24)),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Image(
-                    painter = painterResource(R.drawable.ic_splash_logo),
+                    painter = painterResource(R.drawable.edu_book),
                     contentDescription = null,
                     modifier = Modifier
                         .width(logoWidth)
@@ -156,7 +149,7 @@ internal fun SplashScreen(modifier: Modifier = Modifier) {
                 Text(
                     text = stringResource(R.string.app_name),
                     style = EduTheme.type.display,
-                    color = EduTheme.colors.ink,
+                    color = EduTheme.colors.brand,
                 )
                 Spacer(modifier = Modifier.height(taglineGap))
                 Text(
@@ -175,22 +168,11 @@ internal fun SplashScreen(modifier: Modifier = Modifier) {
                     color = EduTheme.colors.muted,
                     textAlign = TextAlign.Center,
                 )
-            }
-
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(
-                        start = dimen(R.dimen.space_24),
-                        end = dimen(R.dimen.space_24),
-                        bottom = bottomPadding,
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+                Spacer(Modifier.height(if (compact) 12.dp else 28.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(dimen(R.dimen.space_8))) {
-                    SplashDot(EduTheme.colors.lime)
-                    SplashDot(EduTheme.colors.lavenderDim)
-                    SplashDot(EduTheme.colors.muted)
+                    SplashDot(EduTheme.colors.brand)
+                    SplashDot(EduTheme.colors.gold)
+                    SplashDot(EduTheme.colors.success)
                 }
                 Spacer(modifier = Modifier.height(dimen(R.dimen.space_10)))
                 Text(

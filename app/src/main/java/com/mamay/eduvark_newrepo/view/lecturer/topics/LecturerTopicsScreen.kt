@@ -1,9 +1,11 @@
 package com.mamay.eduvark_newrepo.view.lecturer.topics
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,14 +13,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,16 +31,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mamay.eduvark_newrepo.R
 import com.mamay.eduvark_newrepo.domain.model.Topic
 import com.mamay.eduvark_newrepo.domain.model.TopicStatus
 import com.mamay.eduvark_newrepo.domain.model.VarkType
-import com.mamay.eduvark_newrepo.ui.components.CardEyebrow
 import com.mamay.eduvark_newrepo.ui.components.DangerButton
 import com.mamay.eduvark_newrepo.ui.components.EduCard
 import com.mamay.eduvark_newrepo.ui.components.EduDropdown
@@ -55,12 +58,12 @@ import com.mamay.eduvark_newrepo.ui.components.NoticeCard
 import com.mamay.eduvark_newrepo.ui.components.PrimaryButton
 import com.mamay.eduvark_newrepo.ui.components.ScrollColumn
 import com.mamay.eduvark_newrepo.ui.components.SecondaryButton
-import com.mamay.eduvark_newrepo.ui.components.TextLink
-import com.mamay.eduvark_newrepo.ui.components.TintBar
+import com.mamay.eduvark_newrepo.ui.components.StatusPill
 import com.mamay.eduvark_newrepo.ui.components.TintTone
 import com.mamay.eduvark_newrepo.ui.components.TonePanel
+import com.mamay.eduvark_newrepo.ui.components.TopicList
+import com.mamay.eduvark_newrepo.ui.components.TopicNumber
 import com.mamay.eduvark_newrepo.ui.theme.EduTheme
-import com.mamay.eduvark_newrepo.R
 import com.mamay.eduvark_newrepo.ui.theme.dimen
 
 /**
@@ -291,67 +294,66 @@ private fun TopicListState(
     onMove: (Int, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val indexed = topics.mapIndexed { index, topic -> index to topic }
-    val visible = if (query.isBlank()) {
-        indexed
-    } else {
-        indexed.filter { (_, topic) -> topic.title.contains(query, ignoreCase = true) }
+    val searchLabel = stringResource(R.string.lec_topic_search_label)
+    val matches = remember(topics, query) {
+        if (query.isBlank()) null else topics.indices.filter { topics[it].title.contains(query, ignoreCase = true) }
     }
-
+    val visibleCount = matches?.size ?: topics.size
     EduPullToRefresh(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         modifier = modifier,
     ) {
-    ScrollColumn(spacing = dimen(R.dimen.dimen_0)) {
-        if (actionError != null) {
-            NoticeCard(text = actionError, tone = TintTone.Danger)
-            Spacer(Modifier.height(dimen(R.dimen.space_16)))
-        }
-
-        Eyebrow(stringResource(R.string.lec_topic_eyebrow_class))
-        Spacer(Modifier.height(dimen(R.dimen.space_10)))
-        Text(text = stringResource(R.string.lec_topic_headline), style = EduTheme.type.display)
-        Spacer(Modifier.height(dimen(R.dimen.space_10)))
-        Text(
-            text = stringResource(
-                R.string.lec_topic_count_summary,
-                publishedCount,
-                draftCount,
-            ),
-            style = EduTheme.type.body,
-        )
-        Spacer(Modifier.height(dimen(R.dimen.space_18)))
-        PrimaryButton(text = stringResource(R.string.lec_topic_create), onClick = onCreate)
-        Spacer(Modifier.height(dimen(R.dimen.space_18)))
-        FieldLabel(stringResource(R.string.lec_topic_search_label))
-        EduField(
-            value = query,
-            onValueChange = onQueryChange,
-            placeholder = stringResource(R.string.lec_topic_search_placeholder),
-            trailing = {
-                Icon(
-                    imageVector = EduIcons.Search,
-                    contentDescription = null,
-                    tint = EduTheme.colors.muted,
-                    modifier = Modifier.size(dimen(R.dimen.size_18)),
+        TopicList {
+            item(contentType = "heading") {
+                if (actionError != null) {
+                    NoticeCard(text = actionError, tone = TintTone.Danger)
+                    Spacer(Modifier.height(dimen(R.dimen.space_16)))
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(dimen(R.dimen.space_12)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(text = stringResource(R.string.home_class_name), style = EduTheme.type.section)
+                        Spacer(Modifier.height(dimen(R.dimen.space_6)))
+                        Text(
+                            text = stringResource(R.string.lec_topic_count_summary, publishedCount, draftCount),
+                            style = EduTheme.type.body,
+                        )
+                    }
+                    PrimaryButton(
+                        text = stringResource(R.string.lec_topic_create),
+                        onClick = onCreate,
+                        modifier = Modifier.weight(0.9f),
+                    )
+                }
+                Spacer(Modifier.height(dimen(R.dimen.space_18)))
+                EduField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    placeholder = stringResource(R.string.lec_topic_search_placeholder),
+                    leadingIcon = EduIcons.Search,
+                    modifier = Modifier.semantics { contentDescription = searchLabel },
                 )
-            },
-        )
-        Spacer(Modifier.height(dimen(R.dimen.space_16)))
-
-        if (visible.isEmpty()) {
-            NoticeCard(
-                text = if (topics.isEmpty()) {
-                    stringResource(R.string.lec_topic_empty)
-                } else {
-                    stringResource(R.string.lec_topic_empty_search, query)
-                },
-                tone = TintTone.Neutral,
-            )
-        } else {
-            visible.forEach { (index, topic) ->
-                key(topic.id) {
+                Spacer(Modifier.height(dimen(R.dimen.space_16)))
+            }
+            if (visibleCount == 0) {
+                item(contentType = "empty") {
+                    NoticeCard(
+                        text = if (topics.isEmpty()) {
+                            stringResource(R.string.lec_topic_empty)
+                        } else {
+                            stringResource(R.string.lec_topic_empty_search, query)
+                        },
+                        tone = TintTone.Neutral,
+                    )
+                }
+            } else {
+                items(count = visibleCount, key = { topics[matches?.get(it) ?: it].id }) { position ->
+                    val index = matches?.get(position) ?: position
+                    val topic = topics[index]
                     LecturerTopicCard(
                         topic = topic,
                         order = index + 1,
@@ -367,19 +369,15 @@ private fun TopicListState(
                         onMoveUp = { onMove(index, -1) },
                         onMoveDown = { onMove(index, 1) },
                     )
+                    Spacer(Modifier.height(dimen(R.dimen.space_14)))
                 }
-                Spacer(Modifier.height(dimen(R.dimen.space_14)))
+            }
+            if (topics.isNotEmpty()) {
+                item(contentType = "notice") {
+                    Text(text = stringResource(R.string.lec_topic_order_hint), style = EduTheme.type.bodySmall)
+                }
             }
         }
-
-        if (topics.isNotEmpty()) {
-            Spacer(Modifier.height(dimen(R.dimen.space_4)))
-            Text(
-                text = stringResource(R.string.lec_topic_order_hint),
-                style = EduTheme.type.bodySmall,
-            )
-        }
-    }
     }
 }
 
@@ -407,17 +405,24 @@ private fun LecturerTopicCard(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CardEyebrow(
-                text = stringResource(
-                    R.string.lec_topic_card_order,
-                    order.toString().padStart(2, '0'),
-                ),
-                modifier = Modifier.weight(1f),
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(dimen(R.dimen.space_8)),
+                    verticalArrangement = Arrangement.spacedBy(dimen(R.dimen.space_4)),
+                ) {
+                    TopicNumber(stringResource(R.string.home_topic_order_label, order.toString().padStart(2, '0')))
+                    StatusPill(
+                        text = stringResource(if (published) R.string.lec_topic_status_published else R.string.lec_topic_status_draft),
+                        tone = if (published) TintTone.Teal else TintTone.Amber,
+                    )
+                }
+                Spacer(Modifier.height(dimen(R.dimen.space_8)))
+                Text(text = topic.title, style = EduTheme.type.cardTitle)
+            }
             Box {
                 Box(
                     modifier = Modifier
-                        .size(dimen(R.dimen.size_30))
+                        .size(dimen(R.dimen.size_48))
                         .clip(CircleShape)
                         .clickable { menuOpen = true },
                     contentAlignment = Alignment.Center,
@@ -493,28 +498,67 @@ private fun LecturerTopicCard(
             }
         }
 
-        Spacer(Modifier.height(dimen(R.dimen.space_8)))
-        Text(text = topic.title, style = EduTheme.type.cardTitle)
-        Spacer(Modifier.height(dimen(R.dimen.space_10)))
-        TintBar(
-            text = if (published) {
-                stringResource(R.string.lec_topic_status_published)
-            } else {
-                stringResource(R.string.lec_topic_status_draft)
-            },
-            tone = if (published) TintTone.Teal else TintTone.Amber,
-        )
         Spacer(Modifier.height(dimen(R.dimen.space_12)))
-        Row(horizontalArrangement = Arrangement.spacedBy(dimen(R.dimen.space_16))) {
-            TextLink(
-                text = stringResource(R.string.lec_topic_link_edit),
-                onClick = onEdit,
-                color = EduTheme.colors.lavender,
+        val formats = topic.availableVarkTypes
+        if (formats == null) {
+            Text(
+                text = stringResource(R.string.lec_topic_editor_availability_unknown_title),
+                style = EduTheme.type.bodySmall,
             )
-            TextLink(
+        } else {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(dimen(R.dimen.space_6)),
+                verticalArrangement = Arrangement.spacedBy(dimen(R.dimen.space_6)),
+            ) {
+                Text(
+                    text = stringResource(R.string.native_home_topic_formats, formats.size),
+                    style = EduTheme.type.bodySmall,
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                )
+                VarkType.entries.forEach { category ->
+                    val available = category in formats
+                    val status = stringResource(
+                        if (available) R.string.lec_topic_availability_available else R.string.lec_topic_availability_missing,
+                    )
+                    val color = if (available) EduTheme.colors.success else EduTheme.colors.muted
+                    Row(
+                        modifier = Modifier
+                            .background(
+                                color.copy(alpha = 0.08f),
+                                RoundedCornerShape(dimen(R.dimen.space_6)),
+                            )
+                            .padding(dimen(R.dimen.space_4))
+                            .clearAndSetSemantics {
+                                contentDescription = category.label
+                                stateDescription = status
+                            },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (available) {
+                            Icon(EduIcons.Check, contentDescription = null, tint = color, modifier = Modifier.size(dimen(R.dimen.space_12)))
+                        } else {
+                            Text(text = stringResource(R.string.lec_topic_availability_none), style = EduTheme.type.meta, color = color)
+                        }
+                        Text(text = category.wireValue.take(1), style = EduTheme.type.chip, color = color)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(dimen(R.dimen.space_14)))
+        HorizontalDivider(color = EduTheme.colors.border)
+        Spacer(Modifier.height(dimen(R.dimen.space_12)))
+        Row(horizontalArrangement = Arrangement.spacedBy(dimen(R.dimen.space_8))) {
+            SecondaryButton(
+                text = stringResource(R.string.lec_topic_link_edit),
+                modifier = Modifier.weight(1f),
+                onClick = onEdit,
+            )
+            SecondaryButton(
                 text = stringResource(R.string.lec_topic_link_materials),
+                modifier = Modifier.weight(1.25f),
+                textColor = EduTheme.colors.brand,
                 onClick = onMaterials,
-                color = EduTheme.colors.lavender,
             )
         }
     }

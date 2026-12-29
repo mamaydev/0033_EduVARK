@@ -5,8 +5,6 @@
     <string name="lec_topic_screen_title_delete">Delete topic</string>
     <string name="lec_topic_screen_title_editor">Topic details</string>
     <string name="lec_topic_screen_title_list">Learning topics</string>
-    <string name="lec_topic_eyebrow_class">IBD Course</string>
-    <string name="lec_topic_headline">Chart the class\nlearning journey.</string>
     <string name="lec_topic_count_summary">%1$d published · %2$d drafts</string>
     <string name="lec_topic_create">+ Create topic</string>
     <string name="lec_topic_search_label">Search topics</string>
@@ -14,7 +12,6 @@
     <string name="lec_topic_empty">No topics yet. Create the first topic for this class.</string>
     <string name="lec_topic_empty_search">No topics match \"%1$s\".</string>
     <string name="lec_topic_order_hint">Use the ordering controls to arrange the list students will see.</string>
-    <string name="lec_topic_card_order">Order %1$s</string>
     <string name="lec_topic_menu_content_desc">Topic actions</string>
     <string name="lec_topic_menu_case">Set up case study</string>
     <string name="lec_topic_menu_analytics">Topic analytics</string>
@@ -139,7 +136,7 @@
     <string name="lec_case_chip">KINESTHETIC • CASE STUDY</string>
     <string name="lec_case_headline">Design a case study</string>
     <string name="lec_case_topic">Topic: %1$s</string>
-    <string name="lec_case_empty_body">This topic has no case study yet. Save the first draft.</string>
+    <string name="lec_case_empty_body">This topic has no case study yet. Enter instructions and set a deadline to create one.</string>
     <string name="lec_case_body">Set the theory explanation, instructions, and submission deadline.</string>
     <string name="lec_case_no_material_notice">No Kinesthetic materials yet. Upload a supporting PDF so students can read it before answering.</string>
     <string name="lec_case_material_ready_notice">%1$d Kinesthetic materials are ready for students.</string>
@@ -154,7 +151,7 @@
     <string name="lec_case_time_label">Deadline time</string>
     <string name="lec_case_timezone_label">Display time zone</string>
     <string name="lec_case_timezone_value">UTC+07:00</string>
-    <string name="lec_case_timezone_helper">Draft example; the final time zone is still being checked.</string>
+    <string name="lec_case_timezone_helper">Deadlines are shown in Western Indonesian Time (WIB) and stored in UTC.</string>
     <string name="lec_case_saved_deadline">Saved deadline: %1$s</string>
     <string name="lec_case_locked_notice">The deadline is locked because submissions exist. Instructions can still be changed.</string>
     <string name="lec_case_rules_notice">Text answers 1–10,000 characters, submitted once, no drafts. Deadline validation uses server time.</string>

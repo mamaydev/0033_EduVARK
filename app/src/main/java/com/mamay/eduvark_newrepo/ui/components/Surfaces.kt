@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -45,29 +46,29 @@ enum class TintTone {
 
 @Composable
 fun TintTone.tint(): Color = when (this) {
-    TintTone.Primary -> EduTheme.colors.purpleTint
+    TintTone.Primary -> EduTheme.colors.brandTint
     TintTone.Teal -> EduTheme.colors.successTint
     TintTone.Amber -> EduTheme.colors.amberTint
     TintTone.Danger -> EduTheme.colors.dangerTint
-    TintTone.Neutral -> EduTheme.colors.surface
+    TintTone.Neutral -> EduTheme.colors.soft
 }
 
 @Composable
 fun TintTone.content(): Color = when (this) {
-    TintTone.Primary -> EduTheme.colors.lavender
+    TintTone.Primary -> EduTheme.colors.brand
     TintTone.Teal -> EduTheme.colors.success
     TintTone.Amber -> EduTheme.colors.amber
     TintTone.Danger -> EduTheme.colors.dangerMuted
     TintTone.Neutral -> EduTheme.colors.muted
 }
 
-/** Dark rounded container used for almost every block in the designs. */
+/** Use an outline on flat white surfaces and a solid fill for accents. */
 @Composable
 fun EduCard(
     modifier: Modifier = Modifier,
     containerColor: Color = EduTheme.colors.surface,
-    radius: Dp = dimen(R.dimen.dimen_20),
-    padding: Dp = dimen(R.dimen.dimen_20),
+    radius: Dp = dimen(R.dimen.radius_18),
+    padding: Dp = dimen(R.dimen.dimen_16),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -77,13 +78,18 @@ fun EduCard(
         modifier = modifier
             .clip(shape)
             .background(containerColor, shape)
+            .then(
+                if (containerColor == EduTheme.colors.surface) {
+                    Modifier.border(dimen(R.dimen.size_1), EduTheme.colors.border, shape)
+                } else Modifier,
+            )
             .then(clickModifier)
             .padding(padding),
         content = content,
     )
 }
 
-/** Lavender brand card used for the primary summary block of a screen. */
+/** Brand card used for the primary summary block of a screen. */
 @Composable
 fun HeroCard(
     modifier: Modifier = Modifier,
@@ -93,7 +99,7 @@ fun HeroCard(
 ) {
     EduCard(
         modifier = modifier,
-        containerColor = EduTheme.colors.lavender,
+        containerColor = EduTheme.colors.brand,
         radius = radius,
         onClick = onClick,
         content = content,
@@ -105,7 +111,7 @@ fun HeroCard(
 fun Eyebrow(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = EduTheme.colors.lime,
+    color: Color = EduTheme.colors.brand,
     align: TextAlign? = null,
 ) {
     Text(
@@ -211,44 +217,37 @@ fun SectionHeader(
     }
 }
 
-/**
- * Surface tile with a big number and a caption (dashboard stats).
- *
- * [tone] tints the tile with the palette's own soft tints so a pair of tiles can
- * read as "ok / pending" without leaving the dark theme. Both tiles are given
- * the same [height] so a two-line caption never makes one card taller than its
- * neighbour.
- */
+/** The minimum height leaves room for wrapped labels on compact screens. */
 @Composable
 fun StatCard(
     value: String,
     label: String,
     modifier: Modifier = Modifier,
     tone: TintTone = TintTone.Neutral,
-    height: Dp = dimen(R.dimen.dimen_120),
+    height: Dp = 86.dp,
+    icon: ImageVector? = null,
 ) {
-    val shape = RoundedCornerShape(dimen(R.dimen.radius_18))
-    val tinted = tone != TintTone.Neutral
-    val containerColor = if (tinted) tone.tint() else EduTheme.colors.surface
-    val valueColor = if (tinted) tone.content() else EduTheme.colors.ink
-    val labelColor = EduTheme.colors.muted
+    val foreground = when (tone) {
+        TintTone.Amber, TintTone.Neutral -> EduTheme.colors.ink
+        else -> tone.content()
+    }
     Column(
         modifier = modifier
-            .height(height)
-            .clip(shape)
-            .background(containerColor, shape)
-            .then(
-                if (tinted) {
-                    Modifier.border(dimen(R.dimen.size_1), tone.content().copy(alpha = 0.24f), shape)
-                } else {
-                    Modifier
-                },
-            )
-            .padding(dimen(R.dimen.dimen_18)),
+            .heightIn(min = height)
+            .background(tone.tint(), RoundedCornerShape(dimen(R.dimen.radius_18)))
+            .padding(dimen(R.dimen.space_14)),
+        verticalArrangement = Arrangement.spacedBy(dimen(R.dimen.space_4), Alignment.CenterVertically),
     ) {
-        Text(text = value, style = EduTheme.type.numeral.copy(color = valueColor))
-        Spacer(Modifier.weight(1f))
-        Text(text = label, style = EduTheme.type.bodySmall.copy(color = labelColor))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(dimen(R.dimen.space_8)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, tint = foreground, modifier = Modifier.size(22.dp))
+            }
+            Text(value, style = EduTheme.type.displaySmall, color = foreground)
+        }
+        Text(label, style = EduTheme.type.bodySmall, color = foreground)
     }
 }
 
@@ -326,7 +325,7 @@ fun LoadingBlock(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             androidx.compose.material3.CircularProgressIndicator(
-                color = EduTheme.colors.lime,
+                color = EduTheme.colors.brand,
                 modifier = Modifier.size(dimen(R.dimen.size_28)),
                 strokeWidth = dimen(R.dimen.size_2_5),
             )

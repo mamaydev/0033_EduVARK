@@ -327,18 +327,18 @@ private fun KinestheticCard(
         if (compact) {
             Text(
                 text = title,
-                style = EduTheme.type.cardTitle.copy(color = EduTheme.colors.lime),
+                style = EduTheme.type.cardTitle.copy(color = EduTheme.colors.success),
             )
         } else {
             Eyebrow(
                 text = stringResource(R.string.lec_analytics_objective_eyebrow, title),
-                color = EduTheme.colors.lime,
+                color = EduTheme.colors.success,
             )
         }
         Spacer(Modifier.height(dimen(R.dimen.space_8)))
         Text(
             text = stringResource(R.string.lec_analytics_score_out_of, score),
-            style = EduTheme.type.numeral.copy(color = EduTheme.colors.lime),
+            style = EduTheme.type.numeral.copy(color = EduTheme.colors.success),
         )
         Spacer(Modifier.height(dimen(R.dimen.space_8)))
         Text(
@@ -519,8 +519,8 @@ private fun subjectLabel(vark: VarkType): Int = when (vark) {
 
 @Composable
 private fun categoryColor(vark: VarkType) = when (vark) {
-    VarkType.VISUAL -> EduTheme.colors.lavender
-    VarkType.AURAL -> EduTheme.colors.lime
-    VarkType.READ_WRITE -> EduTheme.colors.danger
-    VarkType.KINESTHETIC -> EduTheme.colors.purple
+    VarkType.VISUAL -> EduTheme.colors.success
+    VarkType.AURAL -> EduTheme.colors.brand
+    VarkType.READ_WRITE -> EduTheme.colors.gold
+    VarkType.KINESTHETIC -> EduTheme.colors.success
 }

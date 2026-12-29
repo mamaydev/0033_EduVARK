@@ -6,7 +6,6 @@
 <resources>
     <!-- LecturerArchiveScreen / entry point -->
     <string name="lec_archive_title">Riwayat penilaian</string>
-    <string name="lec_archive_eyebrow">Implementasi Basis Data</string>
     <string name="lec_archive_headline">Riwayat topik\nterarsip.</string>
     <string name="lec_archive_body">Topik yang sudah diarsipkan tetap menyimpan jawaban dan nilai. Buka untuk membaca atau memberi nilai pertama pada jawaban yang sudah tersimpan.</string>
     <string name="lec_archive_open_link">Riwayat topik terarsip</string>
@@ -20,7 +19,6 @@
 
     <!-- StudentArchiveScreen / entry point -->
     <string name="st_archive_title">Riwayat nilai</string>
-    <string name="st_archive_eyebrow">Implementasi Basis Data</string>
     <string name="st_archive_headline">Nilai yang\ntersimpan.</string>
     <string name="st_archive_body">Topik yang sudah diarsipkan tetap menyimpan nilai dan komentar dosen untukmu.</string>
     <string name="st_archive_open_link">Riwayat nilai</string>
