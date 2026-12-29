@@ -121,11 +121,22 @@ menemukan 0 galat, 76 peringatan debug dan 59 peringatan rilis. Pada rilis
 ada 33 saran terkait bentuk jamak dan 18 sumber daya yang diduga tidak
 terpakai. Periksa pemakaian dinamis dan terjemahan sebelum menghapus aset.
 
-**Batas bukti perangkat.** Pada sesi debug sebelumnya, 83 tes lulus di POCO
-M6 Pro. Satu peluncuran dingin mencatat `TotalTime` 1.895 ms dan empat dari
-enam frame awal terlambat. Sampel tunggal ini belum mengukur kelancaran
-selama penggunaan. Login langsung dan pembaruan fisik 1.0.0 ke 1.1.0
-belum diuji pada APK resmi.
+### Hasil perangkat dan batas pengukuran
+
+Pada sesi debug sebelumnya, 83 tes lulus di POCO M6 Pro. Satu peluncuran
+dingin mencatat `TotalTime` 1.895 ms dan empat dari enam frame awal
+terlambat. Sampel tunggal ini belum mengukur kelancaran selama penggunaan.
+
+Dalam statistik gabungan Android untuk paket uji, `dumpsys graphicsstats`
+mencatat **1.400 dari 11.470 frame terlambat (12,21%)**. Median durasi frame
+10 ms, p95 44 ms, dan p99 129 ms. Android juga mencatat 1.337 kejadian
+ketika thread antarmuka lambat. Beberapa penyebab dapat terjadi bersamaan.
+Data gabungan tidak mengidentifikasi layar, urutan interaksi, atau penyebab
+tunggal. Gunakan rekaman per layar untuk memeriksa daftar Penilaian dan
+analitik terlebih dahulu.
+
+Angka tersebut berasal dari build debug. Kecepatan APK resmi 1.1.0,
+login langsung, dan pembaruan fisik dari 1.0.0 belum diuji.
 
 Untuk membandingkan rilis, gunakan perangkat, data, jaringan, dan kondisi
 suhu yang sama. Lakukan sedikitnya 20 peluncuran dingin per versi sebagai
