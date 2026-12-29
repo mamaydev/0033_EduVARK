@@ -135,6 +135,53 @@ class SessionDataCacheTest {
         assertSame(CacheLookup.Missing, cache.lookupStudentCase("topic"))
     }
 
+    @Test
+    fun invalidatingAnUncachedLecturerCaseRejectsItsPendingRead() = runTest {
+        val cache = SessionDataCache()
+        val response = CompletableDeferred<CaseStudy?>()
+        val read = launch { loadLecturerCase(cache, "revoked", response) }
+        runCurrent()
+
+        cache.invalidateLecturerCase("revoked")
+        response.complete(null)
+        read.join()
+
+        assertSame(CacheLookup.Missing, cache.lookupLecturerCase("revoked"))
+    }
+
+    @Test
+    fun invalidatingCachedAbsenceDiscardsOnlyTheRevokedTopicsPendingRefresh() = runTest {
+        val cache = SessionDataCache()
+        cache.putLecturerCase("revoked", null)
+        val revoked = CompletableDeferred<CaseStudy?>()
+        val allowed = CompletableDeferred<CaseStudy?>()
+        val first = launch { loadLecturerCase(cache, "revoked", revoked) }
+        val second = launch { loadLecturerCase(cache, "allowed", allowed) }
+        runCurrent()
+
+        cache.invalidateLecturerCase("revoked")
+        assertSame(CacheLookup.Missing, cache.lookupLecturerCase("revoked"))
+        revoked.complete(caseStudy("revoked"))
+        allowed.complete(caseStudy("allowed"))
+        first.join()
+        second.join()
+
+        assertSame(CacheLookup.Missing, cache.lookupLecturerCase("revoked"))
+        assertEquals(CacheLookup.Present(caseStudy("allowed")), cache.lookupLecturerCase("allowed"))
+    }
+
+    private suspend fun loadLecturerCase(
+        cache: SessionDataCache,
+        topicId: String,
+        response: CompletableDeferred<CaseStudy?>,
+    ) = cache.getOrLoad(
+        key = cache.lecturerCaseKey(topicId),
+        forceRefresh = true,
+        lookup = { cache.lookupLecturerCase(topicId) },
+        store = { cache.putLecturerCase(topicId, it) },
+        loader = { response.await() },
+    )
+
     private suspend fun cachedTopics(
         cache: SessionDataCache,
         loader: suspend () -> Unit,

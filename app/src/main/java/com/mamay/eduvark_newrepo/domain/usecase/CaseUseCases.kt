@@ -1,6 +1,7 @@
 package com.mamay.eduvark_newrepo.domain.usecase
 
 import com.mamay.eduvark_newrepo.core.session.SessionDataCache
+import com.mamay.eduvark_newrepo.domain.error.AppFailure
 import com.mamay.eduvark_newrepo.domain.model.CaseStudy
 import com.mamay.eduvark_newrepo.domain.model.SubmissionResult
 import com.mamay.eduvark_newrepo.domain.repository.CaseRepository
@@ -34,15 +35,24 @@ class GetLecturerCaseUseCase @Inject constructor(
     private val repository: CaseRepository,
     private val cache: SessionDataCache,
 ) {
+    internal fun invalidate(topicId: String) = cache.invalidateLecturerCase(topicId)
+
     suspend operator fun invoke(
         topicId: String,
         forceRefresh: Boolean = false,
     ): CaseStudy? = cache.getOrLoad(
-        key = "lecturer-case:$topicId",
+        key = cache.lecturerCaseKey(topicId),
         forceRefresh = forceRefresh,
         lookup = { cache.lookupLecturerCase(topicId) },
         store = { cache.putLecturerCase(topicId, it) },
-        loader = { repository.getLecturerCase(topicId) },
+        loader = {
+            try {
+                repository.getLecturerCase(topicId)
+            } catch (failure: AppFailure.Api) {
+                if (failure.accessDeniedOrNotFound) invalidate(topicId)
+                throw failure
+            }
+        },
     )
 }
 
@@ -55,6 +65,13 @@ class UpsertCaseUseCase @Inject constructor(
         theory: String?,
         instructions: String,
         deadlineAt: String,
-    ): CaseStudy = repository.upsertCase(topicId, theory, instructions, deadlineAt)
-        .also { cache.invalidateAll() }
+    ): CaseStudy = try {
+        repository.upsertCase(topicId, theory, instructions, deadlineAt).also { cache.invalidateAll() }
+    } catch (failure: AppFailure.Api) {
+        // A first submission made the cached case stale even if the next GET fails.
+        if (failure.code == "DEADLINE_LOCKED" || failure.accessDeniedOrNotFound) {
+            cache.invalidateLecturerCase(topicId)
+        }
+        throw failure
+    }
 }

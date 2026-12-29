@@ -39,8 +39,14 @@ data class AdminUsersCacheKey(
 @Singleton
 class SessionDataCache @Inject constructor() {
 
+    private class KeyLock {
+        val mutex = Mutex()
+        // Only one loader per key can run. Access this flag under the cache lock.
+        var invalidated = false
+    }
+
     private val lock = Any()
-    private val keyLocks = ConcurrentHashMap<String, Mutex>()
+    private val keyLocks = ConcurrentHashMap<String, KeyLock>()
 
     private var me: UserProfile? = null
     private var topics: List<Topic>? = null
@@ -94,6 +100,14 @@ class SessionDataCache @Inject constructor() {
         lecturerCases[topicId] = value
     }
 
+    internal fun lecturerCaseKey(topicId: String) = "lecturer-case:$topicId"
+
+    internal fun invalidateLecturerCase(topicId: String) = synchronized(lock) {
+        // A cached null also opens the editor. Discard only this topic's pending read.
+        lecturerCases.remove(topicId)
+        keyLocks[lecturerCaseKey(topicId)]?.invalidated = true
+    }
+
     fun lookupAdminUsers(key: AdminUsersCacheKey): CacheLookup<AdminUserPage> =
         synchronized(lock) {
             adminUsers[key]?.let { CacheLookup.Present(it) } ?: CacheLookup.Missing
@@ -139,22 +153,21 @@ class SessionDataCache @Inject constructor() {
             val hit = lookup()
             if (hit is CacheLookup.Present) return hit.value
         }
-        return keyLocks.computeIfAbsent(key) { Mutex() }.withLock {
+        val keyLock = keyLocks.computeIfAbsent(key) { KeyLock() }
+        return keyLock.mutex.withLock {
             if (!forceRefresh) {
                 val hit = lookup()
                 if (hit is CacheLookup.Present) return@withLock hit.value
             }
-            val generationAtStart = currentGeneration()
+            val generationAtStart = synchronized(lock) {
+                keyLock.invalidated = false
+                generationValue
+            }
             val value = loader()
-            storeIfGeneration(generationAtStart) { store(value) }
+            synchronized(lock) {
+                if (generationAtStart == generationValue && !keyLock.invalidated) store(value)
+            }
             value
         }
     }
-
-    private fun storeIfGeneration(expected: Long, block: () -> Unit): Boolean =
-        synchronized(lock) {
-            if (generationValue != expected) return false
-            block()
-            true
-        }
 }
