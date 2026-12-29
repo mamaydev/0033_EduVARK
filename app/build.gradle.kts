@@ -25,9 +25,9 @@ android {
         applicationId = "com.mamay.eduvark"
         minSdk = 24
         targetSdk = 37
-        // versionCode = major * 10000 + minor * 100 + patch; v1.0.0 = 10000.
-        versionCode = 10000
-        versionName = "1.0.0"
+        // versionCode = major * 10000 + minor * 100 + patch
+        versionCode = 10100
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

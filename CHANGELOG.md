@@ -6,6 +6,31 @@ dan versi mengikuti [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-29
+
+### Changed
+
+- Formulir masuk kini berada di tengah layar dan bisa digulir saat ruang
+  terbatas. Beranda, navigasi bawah, daftar topik, dan kartu materi memakai
+  tampilan yang lebih konsisten di ketiga peran.
+- Saat menyiapkan Beranda dosen, aplikasi memuat studi kasus dalam antrean
+  dengan maksimal empat tugas sekaligus. Beranda admin menggunakan kembali
+  daftar akun jika seluruh akun sudah dimuat.
+
+### Fixed
+
+- Mahasiswa melihat tombol **Lihat gambar** untuk materi gambar, termasuk PNG.
+- Dosen dapat membedakan studi kasus yang belum dibuat dari kasus yang gagal
+  dimuat. Tenggat yang sudah terkunci tetap sama saat isi kasus disunting.
+- Jika materi sudah tersimpan tetapi daftar gagal diperbarui, dosen dapat
+  memuat ulang daftar tanpa mengirim ulang berkas atau tautan.
+
+### Notes
+
+- Untuk memperbarui EduVARK resmi versi 1.0.0, pasang `EduVARK-1.1.0.apk`
+  tanpa menghapus aplikasi lama. **EduVARK Uji** terpasang secara terpisah.
+- Lihat [hasil audit dan rencana perbaikan performa](PERFORMA.md).
+
 ## [1.0.0] - 2026-12-15
 
 ### Added
