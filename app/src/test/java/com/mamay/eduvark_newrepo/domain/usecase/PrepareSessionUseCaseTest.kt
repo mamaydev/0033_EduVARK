@@ -97,6 +97,114 @@ class PrepareSessionUseCaseTest {
     }
 
     @Test
+    fun stalledLecturerPreparationOnlyTakesFourTopicsFromALargeList() = runTest {
+        val fixture = Fixture()
+        val scheduled = mutableListOf<Int>()
+        fixture.calls.topicsResponse = object : AbstractList<Topic>() {
+            override val size = 10_000
+            override fun get(index: Int): Topic {
+                // putTopics first snapshots the entire list. Only reads after
+                // that snapshot belong to the case workers.
+                if (fixture.cache.lookupTopics() is CacheLookup.Present) scheduled += index
+                return topic("topic-$index")
+            }
+        }
+        fixture.calls.meDelayMs = 25_000
+        fixture.calls.lecturerCaseDelayMs = 25_000
+
+        val result = fixture.useCase(role = UserRole.LECTURER, activeVark = null)
+
+        assertTrue(result.timedOut)
+        assertEquals(20_000L, testScheduler.currentTime)
+        val snapshot = fixture.cache.lookupTopics() as CacheLookup.Present
+        assertEquals(10_000, snapshot.value.size)
+        assertEquals(listOf(0, 1, 2, 3), scheduled)
+        // One of the four shared permits is still held by the profile request.
+        assertEquals(listOf("topic-0", "topic-1", "topic-2"), fixture.calls.lecturerCaseTopics)
+    }
+
+    @Test
+    fun lecturerWorkersContinueInOrderDespiteASlowCaseAndAnIsolatedFailure() = runTest {
+        val fixture = Fixture()
+        val topics = (1..12).map { topic("topic-$it") }
+        fixture.calls.topicsResponse = topics
+        fixture.calls.lecturerCaseResponse = { id ->
+            delay(if (id == "topic-1") 1_000L else 10L)
+            if (id == "topic-2") throw AppFailure.Network
+            caseStudy(id)
+        }
+
+        val result = fixture.useCase(role = UserRole.LECTURER, activeVark = null)
+
+        assertEquals(1_000L, testScheduler.currentTime)
+        assertEquals(topics.map { it.id }, fixture.calls.lecturerCaseTopics)
+        assertEquals(listOf("lecturer-case:topic-2"), result.failures.map { it.task })
+        assertSame(CacheLookup.Missing, fixture.cache.lookupLecturerCase("topic-2"))
+        assertTrue(fixture.cache.lookupLecturerCase("topic-12") is CacheLookup.Present)
+    }
+
+    @Test
+    fun completeUsersTabAlsoCoversTheAdminSummary() = runTest {
+        val fixture = Fixture()
+        fixture.calls.usersPage = AdminUserPage(users(1, 20), total = 20, page = 1, pageSize = 20)
+
+        val result = fixture.useCase(role = UserRole.ADMIN, activeVark = null)
+
+        assertTrue(result.failures.isEmpty())
+        assertEquals(listOf(1 to 20), fixture.calls.adminPages)
+    }
+
+    @Test
+    fun emptyUsersWithoutTotalMetadataStillRequestSummaryPages() = runTest {
+        val fixture = Fixture()
+        fixture.calls.usersPage = AdminUserPage(emptyList(), total = 0, page = 1, pageSize = 20)
+
+        val result = fixture.useCase(role = UserRole.ADMIN, activeVark = null)
+
+        assertTrue(result.failures.isEmpty())
+        assertEquals(listOf(1 to 20, 1 to 100, 2 to 100, 3 to 100), fixture.calls.adminPages)
+    }
+
+    @Test
+    fun duplicatedIdsInTheUsersTabDoNotQualifyAsACompleteSummary() = runTest {
+        val fixture = Fixture()
+        val user = users(1, 1).single()
+        fixture.calls.usersPage = AdminUserPage(listOf(user, user), total = 2, page = 1, pageSize = 20)
+
+        val result = fixture.useCase(role = UserRole.ADMIN, activeVark = null)
+
+        assertTrue(result.failures.isEmpty())
+        assertEquals(listOf(1 to 20, 1 to 100, 2 to 100, 3 to 100), fixture.calls.adminPages)
+    }
+
+    @Test
+    fun failedAdminListStillWarmsTheCompleteHomeSummary() = runTest {
+        val fixture = Fixture()
+        val summary = AdminUserPage(users(1, 24), total = 24, page = 1, pageSize = 100)
+        fixture.calls.adminResponse = { page, size ->
+            when (page to size) {
+                1 to 20 -> throw AppFailure.Network
+                1 to 100 -> summary
+                else -> error("Unexpected admin page $page/$size")
+            }
+        }
+
+        val result = fixture.useCase(role = UserRole.ADMIN, activeVark = null)
+
+        assertFalse(result.timedOut)
+        assertEquals(listOf("admin-users:list"), result.failures.map { it.task })
+        assertSame(
+            CacheLookup.Missing,
+            fixture.cache.lookupAdminUsers(AdminUsersCacheKey(null, null, null, 1, 20)),
+        )
+        assertEquals(listOf(1 to 20, 1 to 100), fixture.calls.adminPages)
+
+        val homePage = fixture.listUsers(null, null, null, page = 1, pageSize = 100)
+        assertEquals(summary, homePage)
+        assertEquals(2, fixture.calls.adminPages.size)
+    }
+
+    @Test
     fun adminPrefetchesTheUsersTabAndEverySummaryPage() = runTest {
         val fixture = Fixture()
 
@@ -214,8 +322,9 @@ class PrepareSessionUseCaseTest {
                 pageSize: Int,
             ): AdminUserPage {
                 calls.adminPages += page to pageSize
+                calls.adminResponse?.let { return it(page, pageSize) }
                 return when (pageSize) {
-                    20 -> AdminUserPage(users(1, 20), total = 25, page = 1, pageSize = 20)
+                    20 -> calls.usersPage
                     100 -> when (page) {
                         1 -> AdminUserPage(users(1, 100), total = 205, page = 1, pageSize = 100)
                         2 -> AdminUserPage(users(101, 200), total = 205, page = 2, pageSize = 100)
@@ -227,13 +336,14 @@ class PrepareSessionUseCaseTest {
             }
         }
 
+        val listUsers = ListAdminUsersUseCase(admin, cache)
         val useCase = PrepareSessionUseCase(
             getMeUseCase = GetMeUseCase(auth, cache),
             getTopicsUseCase = GetTopicsUseCase(topics, cache),
             getStudentDashboardUseCase = GetStudentDashboardUseCase(topics, cache),
             getStudentCaseUseCase = GetStudentCaseUseCase(cases, cache),
             getLecturerCaseUseCase = GetLecturerCaseUseCase(cases, cache),
-            listAdminUsersUseCase = ListAdminUsersUseCase(admin, cache),
+            listAdminUsersUseCase = listUsers,
         )
     }
 
@@ -250,8 +360,10 @@ class PrepareSessionUseCaseTest {
         val studentCaseTopics = mutableListOf<String>()
         val lecturerCaseTopics = mutableListOf<String>()
         val adminPages = mutableListOf<Pair<Int, Int>>()
+        var adminResponse: ((Int, Int) -> AdminUserPage)? = null
+        var usersPage = AdminUserPage(users(1, 20), total = 25, page = 1, pageSize = 20)
         var topicsResponse: List<Topic> = listOf(topic("topic-1"))
-        var lecturerCaseResponse: (String) -> CaseStudy? = { caseStudy(it) }
+        var lecturerCaseResponse: suspend (String) -> CaseStudy? = { caseStudy(it) }
     }
 
     private companion object {
