@@ -45,6 +45,8 @@ android {
 
     buildTypes {
         debug {
+            // Keep test sessions and storage separate from the installed production app.
+            applicationIdSuffix = ".debug"
             // Deployed backend so debug builds also work on physical devices.
             buildConfigField("String", "API_BASE_URL", "\"https://eduvark-backend.fly.dev/api/v1/\"")
         }
@@ -109,7 +111,6 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp)
-    implementation(libs.okhttp.logging)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
