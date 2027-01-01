@@ -59,7 +59,7 @@ class LecturerTopicsViewModel @Inject constructor(
     fun retry() = fetch(showFullLoading = true, forceRefresh = true)
 
     private fun fetch(showFullLoading: Boolean, forceRefresh: Boolean) {
-        if (requestInFlight) return
+        if (requestInFlight || _state.value.isSaving) return
         requestInFlight = true
         viewModelScope.launch {
             _state.update {
@@ -80,7 +80,7 @@ class LecturerTopicsViewModel @Inject constructor(
             } catch (error: AppFailure) {
                 currentCoroutineContext().ensureActive()
                 _state.update {
-                    if (it.topics.isEmpty()) {
+                    if (showFullLoading || it.topics.isEmpty()) {
                         it.copy(isLoading = false, isRefreshing = false, error = error.message)
                     } else {
                         it.copy(
@@ -93,7 +93,7 @@ class LecturerTopicsViewModel @Inject constructor(
             } catch (error: Exception) {
                 currentCoroutineContext().ensureActive()
                 _state.update {
-                    if (it.topics.isEmpty()) {
+                    if (showFullLoading || it.topics.isEmpty()) {
                         it.copy(
                             isLoading = false,
                             isRefreshing = false,
@@ -231,7 +231,9 @@ class LecturerTopicsViewModel @Inject constructor(
     }
 
     fun move(index: Int, delta: Int) {
-        val topics = _state.value.topics.toMutableList()
+        val current = _state.value
+        if (requestInFlight || current.isSaving || current.error != null) return
+        val topics = current.topics.toMutableList()
         val target = index + delta
         if (index !in topics.indices || target !in topics.indices) return
         val moved = topics.removeAt(index)
@@ -245,14 +247,11 @@ class LecturerTopicsViewModel @Inject constructor(
                 _state.update { it.copy(isSaving = false) }
             } catch (cancel: CancellationException) {
                 throw cancel
-            } catch (error: AppFailure) {
-                currentCoroutineContext().ensureActive()
-                _state.update { it.copy(isSaving = false, actionError = error.message) }
-                load()
             } catch (error: Exception) {
                 currentCoroutineContext().ensureActive()
-                _state.update { it.copy(isSaving = false, actionError = "Gagal mengubah urutan.") }
-                load()
+                val message = (error as? AppFailure)?.message ?: "Gagal mengubah urutan."
+                _state.update { it.copy(isSaving = false, actionError = message) }
+                retry()
             }
         }
     }

@@ -56,25 +56,28 @@ class TopicRepositoryImpl @Inject constructor(
      */
     override suspend fun listTopics(): List<Topic> {
         val topics = mutableListOf<Topic>()
-        var page = 1
+        val seen = HashSet<String>()
         var total: Int? = null
-        while (page <= MAX_TOPIC_PAGES && (total == null || topics.size < total)) {
+        for (page in 1..MAX_TOPIC_PAGES) {
             val response = executor.execute {
                 api.listTopics(page = page, pageSize = TOPIC_PAGE_SIZE)
             }
-            val data = response.data.orEmpty()
-            if (data.isEmpty()) break
-            topics.addAll(data.map { it.toDomain() })
-            val reportedTotal = response.meta?.total
-            if (reportedTotal == null) {
-                // Server tanpa metadata: halaman pertama dianggap satu-satunya.
-                break
-            }
+            val data = response.data ?: throw AppFailure.Unknown
+            val meta = response.meta ?: throw AppFailure.Unknown
+            val reportedTotal = meta.total ?: throw AppFailure.Unknown
+            if (response.error != null || meta.page != page || meta.pageSize != TOPIC_PAGE_SIZE ||
+                reportedTotal !in 0..(MAX_TOPIC_PAGES * TOPIC_PAGE_SIZE) ||
+                (total != null && total != reportedTotal)
+            ) throw AppFailure.Unknown
             total = reportedTotal
-            if (topics.size >= reportedTotal) break
-            page += 1
+            if (data.size != minOf(TOPIC_PAGE_SIZE, total - topics.size)) throw AppFailure.Unknown
+            for (row in data) {
+                if (row.id.isBlank() || !seen.add(row.id.lowercase())) throw AppFailure.Unknown
+                topics.add(row.toDomain())
+            }
+            if (topics.size == total) return topics
         }
-        return topics
+        throw AppFailure.Unknown
     }
 
     override suspend fun getTopic(topicId: String): Topic {

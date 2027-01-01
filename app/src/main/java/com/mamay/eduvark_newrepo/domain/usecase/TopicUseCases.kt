@@ -9,6 +9,8 @@ import com.mamay.eduvark_newrepo.domain.repository.MaterialContentSource
 import com.mamay.eduvark_newrepo.domain.repository.TopicRepository
 import java.io.OutputStream
 import javax.inject.Inject
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 
 class GetStudentDashboardUseCase @Inject constructor(
     private val repository: TopicRepository,
@@ -126,8 +128,14 @@ class ReorderTopicsUseCase @Inject constructor(
     private val repository: TopicRepository,
     private val cache: SessionDataCache,
 ) {
-    suspend operator fun invoke(topicIds: List<String>) =
-        repository.reorderTopics(topicIds).also { cache.invalidateAll() }
+    suspend operator fun invoke(topicIds: List<String>) {
+        try {
+            repository.reorderTopics(topicIds)
+        } finally {
+            // A conflict or a lost response also leaves the cached order unconfirmed.
+            if (currentCoroutineContext().isActive) cache.invalidateAll()
+        }
+    }
 }
 
 class CreateLinkMaterialUseCase @Inject constructor(

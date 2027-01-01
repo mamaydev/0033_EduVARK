@@ -106,8 +106,87 @@ class LecturerTopicsSessionIsolationTest {
         }
     }
 
-    private fun attach(store: ViewModelStore, repository: TopicRepository): LecturerTopicsViewModel {
-        val cache = SessionDataCache()
+    @Test
+    fun reorderFailureRefreshesFromServerBeforeAnotherMove() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        try {
+            var server = listOf(topic("a"), topic("b"))
+            val sent = mutableListOf<List<String>>()
+            val repository = object : TopicRepository by unused<TopicRepository>() {
+                override suspend fun listTopics() = server
+                override suspend fun reorderTopics(topicIds: List<String>) {
+                    sent.add(topicIds)
+                    // The server accepted the first move, but its response was lost.
+                    if (sent.size == 1) {
+                        server = listOf(topic("b"), topic("a"), topic("c"))
+                        throw AppFailure.Network
+                    }
+                }
+            }
+            val viewModel = attach(store, repository)
+            runCurrent()
+            viewModel.move(0, 1)
+            runCurrent()
+            assertEquals(server, viewModel.state.value.topics)
+            assertEquals(AppFailure.Network.message, viewModel.state.value.actionError)
+
+            viewModel.move(2, -1)
+            runCurrent()
+            assertEquals(listOf(listOf("b", "a"), listOf("b", "c", "a")), sent)
+        } finally {
+            store.clear()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun incompleteOrderAndFailedRefreshCannotResubmitTheStaleList() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        try {
+            val initial = listOf(topic("a"), topic("b"))
+            var writes = 0
+            var available = false
+            val repository = object : TopicRepository by unused<TopicRepository>() {
+                override suspend fun listTopics() = when {
+                    writes == 0 -> initial
+                    available -> initial + topic("new")
+                    else -> throw AppFailure.Network
+                }
+                override suspend fun reorderTopics(topicIds: List<String>) {
+                    writes++
+                    throw AppFailure.Api("TOPIC_ORDER_INCOMPLETE", "Incomplete", 422)
+                }
+            }
+            val cache = SessionDataCache()
+            val viewModel = attach(store, repository, cache)
+            runCurrent()
+            viewModel.move(0, 1)
+            viewModel.move(0, 1)
+            runCurrent()
+            viewModel.move(0, 1)
+            runCurrent()
+
+            assertEquals(1, writes)
+            assertEquals(AppFailure.Network.message, viewModel.state.value.error)
+            available = true
+            assertEquals(initial + topic("new"), GetTopicsUseCase(repository, cache)())
+            viewModel.retry()
+            runCurrent()
+            assertEquals(initial + topic("new"), viewModel.state.value.topics)
+            assertNull(viewModel.state.value.error)
+        } finally {
+            store.clear()
+            Dispatchers.resetMain()
+        }
+    }
+
+    private fun attach(
+        store: ViewModelStore,
+        repository: TopicRepository,
+        cache: SessionDataCache = SessionDataCache(),
+    ): LecturerTopicsViewModel {
         val viewModel = LecturerTopicsViewModel(
             GetTopicsUseCase(repository, cache),
             CreateTopicUseCase(repository, cache),
