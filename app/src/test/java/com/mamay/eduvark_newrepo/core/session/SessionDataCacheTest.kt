@@ -1,5 +1,6 @@
 package com.mamay.eduvark_newrepo.core.session
 
+import com.mamay.eduvark_newrepo.domain.model.AdminUserPage
 import com.mamay.eduvark_newrepo.domain.model.CaseStudy
 import com.mamay.eduvark_newrepo.domain.model.SubmissionStatus
 import com.mamay.eduvark_newrepo.domain.model.Topic
@@ -18,6 +19,39 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionDataCacheTest {
+    @Test
+    fun searchingManyAccountsKeepsRecentlyUsedResultsButReleasesOldQueries() {
+        val cache = SessionDataCache()
+        fun key(index: Int) = AdminUsersCacheKey("lookup-$index", null, null, 1, 20)
+        val page = AdminUserPage(emptyList(), total = 0, page = 1, pageSize = 20)
+        cache.putAdminUsers(key(0), page)
+        repeat(1_000) { index ->
+            cache.putAdminUsers(key(index + 1), page)
+            assertEquals(CacheLookup.Present(page), cache.lookupAdminUsers(key(0)))
+        }
+        assertSame(CacheLookup.Missing, cache.lookupAdminUsers(key(1)))
+        assertEquals(CacheLookup.Present(page), cache.lookupAdminUsers(key(1_000)))
+        cache.invalidateAll()
+        assertSame(CacheLookup.Missing, cache.lookupAdminUsers(key(0)))
+    }
+
+    @Test
+    fun cancellationOfOneWaiterDoesNotSplitTheOtherRequestsForTheSameKey() = runTest {
+        val cache = SessionDataCache()
+        val gate = CompletableDeferred<Unit>()
+        val active = launch { cachedTopics(cache) { gate.await() } }
+        val cancelled = launch { cachedTopics(cache) { error("cancelled waiter ran") } }
+        runCurrent()
+        cancelled.cancel()
+        cancelled.join()
+        val next = async { cachedTopics(cache) { error("duplicate request") } }
+        runCurrent()
+        assertTrue(next.isActive)
+        gate.complete(Unit)
+        active.join()
+        assertEquals(listOf(topic("shared")), next.await())
+    }
+
 
     @Test
     fun missingAndPresentNullAreDistinctForLecturerCases() {
@@ -119,7 +153,7 @@ class SessionDataCacheTest {
 
         val job = launch {
             cache.getOrLoad<CaseStudy>(
-                key = "student-case:topic",
+                key = cache.studentCaseKey("topic"),
                 forceRefresh = false,
                 lookup = { cache.lookupStudentCase("topic") },
                 store = { cache.putStudentCase("topic", it) },
@@ -133,6 +167,36 @@ class SessionDataCacheTest {
         job.join()
 
         assertSame(CacheLookup.Missing, cache.lookupStudentCase("topic"))
+    }
+
+    @Test
+    fun revokingAStudentCaseEvictsItAndRejectsOnlyItsPendingRefresh() = runTest {
+        val cache = SessionDataCache()
+        cache.putStudentCase("revoked", caseStudy("revoked"))
+        val gate = CompletableDeferred<Unit>()
+        val reads = listOf("revoked", "allowed").map { topicId ->
+            launch {
+                cache.getOrLoad<CaseStudy>(
+                    key = cache.studentCaseKey(topicId),
+                    forceRefresh = true,
+                    lookup = { cache.lookupStudentCase(topicId) },
+                    store = { cache.putStudentCase(topicId, it) },
+                    loader = {
+                        gate.await()
+                        caseStudy(topicId)
+                    },
+                )
+            }
+        }
+        runCurrent()
+
+        cache.invalidateStudentCase("revoked")
+        assertSame(CacheLookup.Missing, cache.lookupStudentCase("revoked"))
+        gate.complete(Unit)
+        reads.forEach { it.join() }
+
+        assertSame(CacheLookup.Missing, cache.lookupStudentCase("revoked"))
+        assertEquals(CacheLookup.Present(caseStudy("allowed")), cache.lookupStudentCase("allowed"))
     }
 
     @Test

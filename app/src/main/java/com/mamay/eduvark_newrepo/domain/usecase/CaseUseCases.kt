@@ -11,15 +11,24 @@ class GetStudentCaseUseCase @Inject constructor(
     private val repository: CaseRepository,
     private val cache: SessionDataCache,
 ) {
+    internal fun invalidate(topicId: String) = cache.invalidateStudentCase(topicId)
+
     suspend operator fun invoke(
         topicId: String,
         forceRefresh: Boolean = false,
     ): CaseStudy = cache.getOrLoad(
-        key = "student-case:$topicId",
+        key = cache.studentCaseKey(topicId),
         forceRefresh = forceRefresh,
         lookup = { cache.lookupStudentCase(topicId) },
         store = { cache.putStudentCase(topicId, it) },
-        loader = { repository.getStudentCase(topicId) },
+        loader = {
+            try {
+                repository.getStudentCase(topicId)
+            } catch (failure: AppFailure.Api) {
+                if (failure.accessDeniedOrNotFound) invalidate(topicId)
+                throw failure
+            }
+        },
     )
 }
 
