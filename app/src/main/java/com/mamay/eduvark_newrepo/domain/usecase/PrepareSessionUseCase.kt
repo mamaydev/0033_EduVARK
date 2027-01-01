@@ -86,10 +86,12 @@ class PrepareSessionUseCase @Inject constructor(
 
         val topicsValue = topics.await().getOrNull()
         if (activeVark == VarkType.KINESTHETIC && topicsValue != null) {
+            // Beranda memilih dua kartu terbit sebelum memeriksa ketersediaan kasus.
             topicsValue
-                .filter { it.status == TopicStatus.PUBLISHED && it.caseAvailable != false }
+                .filter { it.status == TopicStatus.PUBLISHED }
                 .sortedBy { it.sortOrder }
                 .take(2)
+                .filter { it.caseAvailable != false }
                 .map { topic ->
                     async {
                         runner.run("student-case:${topic.id}") {

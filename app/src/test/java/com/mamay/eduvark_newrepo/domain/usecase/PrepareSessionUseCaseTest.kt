@@ -76,6 +76,38 @@ class PrepareSessionUseCaseTest {
     }
 
     @Test
+    fun unavailableCasesOnBothHomeCardsDoNotTriggerRequestsForLowerCards() = runTest {
+        val fixture = Fixture()
+        fixture.calls.topicsResponse = listOf(
+            topic("first", sortOrder = 1, caseAvailable = false),
+            topic("second", sortOrder = 2, caseAvailable = false),
+            topic("third", sortOrder = 3),
+            topic("fourth", sortOrder = 4),
+        )
+
+        fixture.useCase(role = UserRole.STUDENT, activeVark = VarkType.KINESTHETIC)
+
+        assertEquals(0, fixture.calls.studentCases)
+        assertSame(CacheLookup.Missing, fixture.cache.lookupStudentCase("third"))
+    }
+
+    @Test
+    fun unknownAvailabilityIsCheckedOnlyWithinTheFirstTwoPublishedCards() = runTest {
+        val fixture = Fixture()
+        fixture.calls.topicsResponse = listOf(
+            topic("draft", sortOrder = 0, status = TopicStatus.DRAFT),
+            topic("third", sortOrder = 3),
+            topic("second", sortOrder = 2).copy(caseAvailable = null),
+            topic("first", sortOrder = 1, caseAvailable = false),
+        )
+
+        fixture.useCase(role = UserRole.STUDENT, activeVark = VarkType.KINESTHETIC)
+
+        assertEquals(listOf("second"), fixture.calls.studentCaseTopics)
+        assertTrue(fixture.cache.lookupStudentCase("second") is CacheLookup.Present)
+    }
+
+    @Test
     fun lecturerPrefetchesOneCasePerTopicIncludingTheNullCase() = runTest {
         val fixture = Fixture()
         fixture.calls.topicsResponse = listOf(topic("with-case"), topic("without-case"))

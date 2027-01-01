@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mamay.eduvark_newrepo.domain.error.AppFailure
 import com.mamay.eduvark_newrepo.domain.model.Material
-import com.mamay.eduvark_newrepo.domain.model.MaterialKind
 import com.mamay.eduvark_newrepo.domain.model.MaterialOpenEvent
 import com.mamay.eduvark_newrepo.domain.model.MaterialOpenFailure
 import com.mamay.eduvark_newrepo.domain.model.Topic
@@ -21,7 +20,10 @@ import com.mamay.eduvark_newrepo.domain.usecase.SaveFeedbackUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +36,9 @@ data class StudentMaterialsUiState(
     val topic: Topic? = null,
     val materials: List<Material> = emptyList(),
     val activeVark: VarkType? = null,
+    val isLoadingFeedback: Boolean = false,
+    /** A successful read with no prior value still allows the first submission. */
+    val feedbackLoaded: Boolean = false,
     val feedback: Int? = null,
     val feedbackUpdatedAt: String? = null,
     val isSavingFeedback: Boolean = false,
@@ -66,6 +71,9 @@ class StudentMaterialsViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(StudentMaterialsUiState())
     val state: StateFlow<StudentMaterialsUiState> = _state.asStateFlow()
+    private var loadJob: Job? = null
+    private var openJob: Job? = null
+    private var saveJob: Job? = null
 
     init {
         load()
@@ -76,8 +84,10 @@ class StudentMaterialsViewModel @Inject constructor(
             _state.value = StudentMaterialsUiState(isLoading = false, error = "Topik tidak valid.")
             return
         }
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null, feedbackError = null) }
+        if (loadJob?.isActive == true || _state.value.isSavingFeedback) return
+        openJob?.cancel()
+        _state.value = StudentMaterialsUiState()
+        loadJob = viewModelScope.launch {
             try {
                 // Both endpoints enforce topic access. Resolve topic errors first and
                 // cancel the materials request if the topic cannot be opened.
@@ -91,39 +101,73 @@ class StudentMaterialsViewModel @Inject constructor(
                     }
                     getTopicUseCase(topicId) to pendingMaterials.await()
                 }
-                val user = getMeUseCase()
-                val vark = user.activeVark
-
-                var feedback: Int? = null
-                var feedbackUpdatedAt: String? = null
-                var feedbackError: String? = null
-                if (vark != null && vark != VarkType.KINESTHETIC && materials.isNotEmpty()) {
-                    try {
-                        val stored = getFeedbackUseCase(topicId)
-                        feedback = stored.value
-                        feedbackUpdatedAt = stored.updatedAt
-                    } catch (error: AppFailure) {
-                        feedbackError = error.message
-                    }
-                }
-
+                val vark = getMeUseCase().activeVark
+                val needsFeedback = vark != null && vark != VarkType.KINESTHETIC && materials.isNotEmpty()
+                currentCoroutineContext().ensureActive()
                 _state.value = StudentMaterialsUiState(
                     isLoading = false,
                     topic = topic,
                     materials = materials,
                     activeVark = vark,
-                    feedback = feedback,
-                    feedbackUpdatedAt = feedbackUpdatedAt,
-                    feedbackError = feedbackError,
+                    isLoadingFeedback = needsFeedback,
                 )
+                if (needsFeedback) loadFeedback()
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: AppFailure) {
-                _state.update { it.copy(isLoading = false, error = error.message) }
+                currentCoroutineContext().ensureActive()
+                _state.value = StudentMaterialsUiState(
+                    isLoading = false,
+                    error = error.message,
+                    sessionExpired = error is AppFailure.Api && error.statusCode == 401,
+                )
             } catch (error: Exception) {
-                _state.update {
-                    it.copy(isLoading = false, error = "Terjadi kesalahan. Coba lagi.")
-                }
+                currentCoroutineContext().ensureActive()
+                _state.value = StudentMaterialsUiState(isLoading = false, error = AppFailure.Unknown.message)
+            }
+        }
+    }
+
+    private suspend fun loadFeedback() {
+        try {
+            val stored = getFeedbackUseCase(topicId)
+            currentCoroutineContext().ensureActive()
+            _state.update {
+                it.copy(
+                    isLoadingFeedback = false,
+                    feedbackLoaded = true,
+                    feedback = stored.value,
+                    feedbackUpdatedAt = stored.updatedAt,
+                )
+            }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (error: Exception) {
+            currentCoroutineContext().ensureActive()
+            feedbackFailed(error as? AppFailure ?: AppFailure.Unknown)
+        }
+    }
+
+    private fun revokeAccess(error: AppFailure.Api) {
+        loadJob?.cancel()
+        openJob?.cancel()
+        saveJob?.cancel()
+        _state.value = StudentMaterialsUiState(
+            isLoading = false,
+            error = error.message,
+            sessionExpired = error.statusCode == 401,
+        )
+    }
+
+    private fun feedbackFailed(error: AppFailure) {
+        when {
+            error is AppFailure.Api && error.deniesTopicAccess -> revokeAccess(error)
+            error is AppFailure.Api && error.code == "MATERIAL_NOT_AVAILABLE" -> {
+                openJob?.cancel()
+                _state.update { StudentMaterialsUiState(isLoading = false, topic = it.topic, activeVark = it.activeVark) }
+            }
+            else -> _state.update {
+                it.copy(isLoadingFeedback = false, isSavingFeedback = false, feedbackError = error.message)
             }
         }
     }
@@ -134,81 +178,35 @@ class StudentMaterialsViewModel @Inject constructor(
      * diperiksa izinnya. Tidak ada isi materi yang dipakai ulang antar-percobaan.
      */
     fun openMaterial(material: Material) {
-        if (_state.value.openingMaterialId != null) return
-        viewModelScope.launch {
-            _state.update {
-                it.copy(openingMaterialId = material.id, openFailure = null)
-            }
+        val current = _state.value
+        if (current.isLoading || current.sessionExpired || current.openingMaterialId != null ||
+            material !in current.materials
+        ) return
+        _state.update { it.copy(openingMaterialId = material.id, openFailure = null) }
+        openJob = viewModelScope.launch {
             try {
-                when (material.kind) {
-                    MaterialKind.FILE -> {
-                        val mime = material.mime ?: DEFAULT_MIME
-                        // Streaming: byte ditulis langsung ke berkas sementara, tidak
-                        // ditampung seluruhnya di memori (berkas besar tetap aman).
-                        val contentUri = materialFileStore.saveTempFile(
-                            materialId = material.id,
-                            fileName = tempFileName(material, mime),
-                            mime = mime,
-                        ) { output ->
-                            downloadMaterialContentUseCase(material.id, output)
-                        }
-                        _state.update {
-                            it.copy(
-                                openingMaterialId = null,
-                                openEvent = MaterialOpenEvent.OpenFile(contentUri, mime),
-                            )
-                        }
-                    }
-
-                    MaterialKind.LINK -> {
-                        val url = getMaterialLinkTargetUseCase(material.id)
-                        _state.update {
-                            if (url.startsWith("https://", ignoreCase = true)) {
-                                it.copy(
-                                    openingMaterialId = null,
-                                    openEvent = MaterialOpenEvent.OpenExternal(url),
-                                )
-                            } else {
-                                it.copy(
-                                    openingMaterialId = null,
-                                    openFailure = MaterialOpenFailure.FORBIDDEN,
-                                )
-                            }
-                        }
-                    }
+                val event = prepareMaterialOpen(
+                    material, materialFileStore, downloadMaterialContentUseCase, getMaterialLinkTargetUseCase,
+                )
+                currentCoroutineContext().ensureActive()
+                _state.update {
+                    it.copy(
+                        openingMaterialId = null,
+                        openEvent = event,
+                        openFailure = if (event == null) MaterialOpenFailure.FORBIDDEN else null,
+                    )
                 }
             } catch (cancel: CancellationException) {
-                // Layar ditutup/permintaan dibatalkan: bukan kegagalan yang ditampilkan.
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(openingMaterialId = null) }
                 throw cancel
-            } catch (error: AppFailure.Api) {
-                _state.update {
-                    it.copy(
-                        openingMaterialId = null,
-                        sessionExpired = error.statusCode == 401 || it.sessionExpired,
-                        openFailure = if (error.statusCode == 401) {
-                            null
-                        } else if (error.statusCode == 403 || error.statusCode == 404) {
-                            MaterialOpenFailure.FORBIDDEN
-                        } else {
-                            MaterialOpenFailure.GENERIC
-                        },
-                    )
-                }
-            } catch (error: AppFailure.Network) {
-                _state.update {
-                    it.copy(
-                        openingMaterialId = null,
-                        openFailure = MaterialOpenFailure.NETWORK,
-                    )
-                }
             } catch (error: Exception) {
-                _state.update {
-                    it.copy(
-                        openingMaterialId = null,
-                        openFailure = MaterialOpenFailure.GENERIC,
-                    )
+                currentCoroutineContext().ensureActive()
+                if (error is AppFailure.Api && error.deniesTopicAccess) {
+                    revokeAccess(error)
+                    return@launch
                 }
+                _state.update { it.copy(openingMaterialId = null, openFailure = error.toMaterialOpenFailure()) }
             }
         }
     }
@@ -233,21 +231,21 @@ class StudentMaterialsViewModel @Inject constructor(
     }
 
     fun saveFeedback(value: Int) {
-        val vark = _state.value.activeVark
+        val current = _state.value
+        if (current.isLoading || current.isLoadingFeedback || current.isSavingFeedback || current.sessionExpired) return
+        val vark = current.activeVark
         if (vark == null || vark == VarkType.KINESTHETIC) {
             _state.update {
                 it.copy(feedbackError = "Feedback hanya tersedia untuk Visual, Audio, dan Read/Write.")
             }
             return
         }
-        if (_state.value.isSavingFeedback) return
-
-        viewModelScope.launch {
-            _state.update {
-                it.copy(isSavingFeedback = true, feedbackError = null)
-            }
+        if (!current.feedbackLoaded || current.materials.isEmpty()) return
+        _state.update { it.copy(isSavingFeedback = true, feedbackError = null) }
+        saveJob = viewModelScope.launch {
             try {
                 val feedback = saveFeedbackUseCase(topicId, value.coerceIn(0, 100))
+                currentCoroutineContext().ensureActive()
                 _state.update {
                     it.copy(
                         isSavingFeedback = false,
@@ -256,11 +254,13 @@ class StudentMaterialsViewModel @Inject constructor(
                         feedbackError = null,
                     )
                 }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (error: AppFailure) {
-                _state.update {
-                    it.copy(isSavingFeedback = false, feedbackError = error.message)
-                }
+                currentCoroutineContext().ensureActive()
+                feedbackFailed(error)
             } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
                 _state.update {
                     it.copy(
                         isSavingFeedback = false,
@@ -269,34 +269,5 @@ class StudentMaterialsViewModel @Inject constructor(
                 }
             }
         }
-    }
-
-    private fun tempFileName(material: Material, mime: String): String {
-        val base = material.title
-            .trim()
-            .take(MAX_FILE_NAME_BASE)
-            .ifBlank { "materi" }
-            .trimEnd('.')
-        val extension = extensionFor(mime)
-        return base + "." + extension
-    }
-
-    private fun extensionFor(mime: String): String = when (mime) {
-        "application/pdf" -> "pdf"
-        "image/png" -> "png"
-        "image/jpeg" -> "jpg"
-        "image/gif" -> "gif"
-        "audio/mpeg" -> "mp3"
-        "audio/mp4" -> "m4a"
-        "audio/wav" -> "wav"
-        "audio/ogg" -> "ogg"
-        "video/mp4" -> "mp4"
-        "video/webm" -> "webm"
-        else -> "bin"
-    }
-
-    private companion object {
-        const val DEFAULT_MIME = "application/octet-stream"
-        const val MAX_FILE_NAME_BASE = 60
     }
 }

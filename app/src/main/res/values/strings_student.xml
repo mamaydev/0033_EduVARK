@@ -103,7 +103,9 @@
     <string name="st_case_confirm_eyebrow">Konfirmasi pengiriman</string>
     <string name="st_case_confirm_title">Sudah yakin dengan\njawabanmu?</string>
     <string name="st_case_confirm_body">Baca kembali sebelum mengirim.</string>
-    <string name="st_case_confirm_ready">Siap dikirim • %1$d karakter</string>
+    <plurals name="st_case_confirm_ready">
+        <item quantity="other">Siap dikirim • %1$d karakter</item>
+    </plurals>
     <string name="st_case_confirm_final_title">Pengiriman bersifat final</string>
     <string name="st_case_confirm_bullet_1">Hanya satu jawaban per studi kasus.</string>
     <string name="st_case_confirm_bullet_2">Jawaban tidak dapat diubah atau dikirim ulang.</string>
@@ -119,7 +121,9 @@
     <string name="st_case_waiting_body">Dosen akan menilai jawaban finalmu.</string>
     <string name="st_case_waiting_status">Menunggu penilaian</string>
     <string name="st_case_waiting_submitted">Dikirim pada</string>
-    <string name="st_case_waiting_answer_meta">Jawaban final • %1$d karakter</string>
+    <plurals name="st_case_waiting_answer_meta">
+        <item quantity="other">Jawaban final • %1$d karakter</item>
+    </plurals>
     <string name="st_case_waiting_view">Lihat jawaban terkirim</string>
     <string name="st_case_waiting_notice">Jawaban terkunci. Tidak ada opsi revisi atau pengiriman ulang sebelum maupun sesudah dinilai.</string>
     <string name="st_case_back_home">Kembali ke beranda</string>

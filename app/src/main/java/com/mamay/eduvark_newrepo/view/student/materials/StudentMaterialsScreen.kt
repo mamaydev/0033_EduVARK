@@ -1,8 +1,5 @@
 package com.mamay.eduvark_newrepo.view.student.materials
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,7 +42,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -62,7 +58,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mamay.eduvark_newrepo.R
 import com.mamay.eduvark_newrepo.domain.model.Material
 import com.mamay.eduvark_newrepo.domain.model.MaterialKind
-import com.mamay.eduvark_newrepo.domain.model.MaterialOpenEvent
 import com.mamay.eduvark_newrepo.domain.model.VarkType
 import com.mamay.eduvark_newrepo.ui.components.EduCard
 import com.mamay.eduvark_newrepo.ui.components.EduIcons
@@ -93,8 +88,6 @@ fun StudentMaterialsScreen(
     viewModel: StudentMaterialsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-
     LaunchedEffect(state.sessionExpired) {
         if (state.sessionExpired) {
             viewModel.onSessionExpiredHandled()
@@ -102,29 +95,12 @@ fun StudentMaterialsScreen(
         }
     }
 
-    // FR-015: berkas dibuka dari hasil unduhan terautentikasi; tautan eksternal
-    // dibuka di browser tanpa header Authorization.
-    LaunchedEffect(state.openEvent) {
-        val event = state.openEvent ?: return@LaunchedEffect
-        try {
-            when (event) {
-                is MaterialOpenEvent.OpenFile -> context.startActivity(
-                    Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(Uri.parse(event.contentUri), event.mime)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    },
-                )
-
-                is MaterialOpenEvent.OpenExternal -> context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse(event.url)),
-                )
-            }
-        } catch (error: ActivityNotFoundException) {
-            viewModel.onOpenDispatchFailed()
-        } finally {
-            viewModel.onOpenEventConsumed()
-        }
-    }
+    MaterialOpenEffect(
+        event = state.openEvent,
+        currentEvent = { viewModel.state.value.openEvent },
+        onDispatchFailed = viewModel::onOpenDispatchFailed,
+        onConsumed = viewModel::onOpenEventConsumed,
+    )
 
     var draft by remember { mutableStateOf<Float?>(null) }
     var saved by rememberSaveable { mutableStateOf(false) }
@@ -142,8 +118,9 @@ fun StudentMaterialsScreen(
     val vark = state.activeVark
     val category = vark?.let { varkTitle(it) }
     val materials = state.materials
+    val savedValue = state.feedback?.takeIf { saved && state.feedbackLoaded }
     val title = when {
-        saved -> stringResource(R.string.st_material_saved_eyebrow)
+        savedValue != null -> stringResource(R.string.st_material_saved_eyebrow)
         materials.isEmpty() -> stringResource(R.string.st_material_title_missing)
         category == null -> stringResource(R.string.st_material_title_default)
         else -> stringResource(R.string.st_material_title_with_vark, category)
@@ -153,11 +130,11 @@ fun StudentMaterialsScreen(
 
     EduScreen(
         title = title,
-        onBack = { if (saved) saved = false else onBack() },
+        onBack = { if (savedValue != null) saved = false else onBack() },
         modifier = modifier,
     ) { padding ->
         when {
-            state.isLoading -> LoadingBlock(Modifier.padding(padding))
+            state.isLoading || (saved && state.isLoadingFeedback) -> LoadingBlock(Modifier.padding(padding))
 
             state.error != null -> Column(
                 modifier = Modifier
@@ -167,9 +144,9 @@ fun StudentMaterialsScreen(
                 ErrorBlock(message = state.error.orEmpty(), onRetry = viewModel::load)
             }
 
-            saved -> FeedbackSaved(
+            savedValue != null -> FeedbackSaved(
                 topicTitle = state.topic?.title.orEmpty(),
-                value = state.feedback ?: (draft?.roundToInt() ?: 0),
+                value = savedValue,
                 vark = vark,
                 updatedAt = state.feedbackUpdatedAt,
                 onBackToMaterial = { saved = false },
@@ -222,9 +199,13 @@ fun StudentMaterialsScreen(
                         if (index > 0) Hairline()
                         AttachmentCard(material = material, onOpen = { open(material) })
                     }
-                    if (vark != null && vark != VarkType.KINESTHETIC) {
+                    if (!state.isLoadingFeedback && vark != null && vark != VarkType.KINESTHETIC) {
                         item {
                             Spacer(Modifier.height(dimen(R.dimen.space_16)))
+                            if (!state.feedbackLoaded) {
+                                ErrorBlock(message = state.feedbackError.orEmpty(), onRetry = viewModel::load)
+                                return@item
+                            }
                             FeedbackCard(
                                 value = draft ?: (state.feedback ?: 0).toFloat(),
                                 storedValue = state.feedback,

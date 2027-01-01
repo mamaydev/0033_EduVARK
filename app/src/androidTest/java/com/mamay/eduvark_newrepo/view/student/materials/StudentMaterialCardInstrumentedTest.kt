@@ -2,10 +2,13 @@ package com.mamay.eduvark_newrepo.view.student.materials
 
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -37,6 +40,7 @@ import com.mamay.eduvark_newrepo.ui.theme.EduVarkTheme
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.lang.reflect.Proxy
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -55,6 +59,48 @@ class StudentMaterialCardInstrumentedTest {
     private val link = image.copy(
         id = "reference", title = "Referensi", kind = MaterialKind.LINK, mime = null, sizeBytes = null,
     )
+
+    @Test
+    fun materialActionRemainsUsableBeforeTheStoredZeroArrives() {
+        val feedback = CompletableDeferred<Feedback>()
+        try {
+            val model = show(image, loadFeedback = { feedback.await() })
+            clickAndCheckAccess(model, context.getString(R.string.st_material_image_view), "file:image")
+            compose.onNodeWithText(context.getString(R.string.st_material_feedback_title)).assertDoesNotExist()
+
+            feedback.complete(Feedback(0, "recent"))
+            compose.waitUntil(5_000) { model.state.value.feedback == 0 }
+            val saved = context.getString(R.string.st_material_feedback_stored, 0)
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(saved))
+            compose.onNodeWithText(saved).assertExists()
+            assertEquals(MaterialOpenFailure.FORBIDDEN, model.state.value.openFailure)
+        } finally {
+            feedback.cancel()
+        }
+    }
+
+    @Test
+    fun failedFeedbackReadRequiresRetryBeforeTheStoredValueCanBeEdited() {
+        var firstRead = true
+        val model = show(image, loadFeedback = {
+            if (firstRead) {
+                firstRead = false
+                throw AppFailure.Network
+            }
+            Feedback(71, "stored")
+        })
+        val retry = context.getString(R.string.common_retry)
+        val save = context.getString(R.string.st_material_feedback_save)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(retry))
+        compose.onNodeWithText(save).assertDoesNotExist()
+        compose.onNodeWithText(retry).performClick()
+
+        compose.waitUntil(5_000) { model.state.value.feedback == 71 }
+        val stored = context.getString(R.string.st_material_feedback_stored, 71)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(stored))
+        compose.onNodeWithText(stored).assertExists()
+        compose.onNodeWithText(save).assertHasClickAction()
+    }
 
     @Test
     fun primaryPngUsesTheImageActionAndKeepsTheFileAccessCheck() = checkImage(VarkType.VISUAL)
@@ -162,7 +208,10 @@ class StudentMaterialCardInstrumentedTest {
         assertEquals(listOf(expected), opened)
     }
 
-    private fun show(vararg materials: Material): StudentMaterialsViewModel {
+    private fun show(
+        vararg materials: Material,
+        loadFeedback: suspend () -> Feedback = { Feedback(null, null) },
+    ): StudentMaterialsViewModel {
         // Stop at the access check so a test never launches a viewer or browser.
         fun deny(request: String): Nothing {
             opened += request
@@ -178,7 +227,7 @@ class StudentMaterialCardInstrumentedTest {
                 UserProfile("student", "123", "Student", UserRole.STUDENT, false, materials.first().vark)
         }
         val feedback = object : FeedbackRepository by unused<FeedbackRepository>() {
-            override suspend fun getFeedback(topicId: String) = Feedback(null, null)
+            override suspend fun getFeedback(topicId: String) = loadFeedback()
         }
         val content = object : MaterialContentSource {
             override suspend fun stream(materialId: String, target: OutputStream): Unit = deny("file:$materialId")

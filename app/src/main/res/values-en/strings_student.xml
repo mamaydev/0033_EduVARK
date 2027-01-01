@@ -103,7 +103,10 @@
     <string name="st_case_confirm_eyebrow">Submission confirmation</string>
     <string name="st_case_confirm_title">Are you sure about\nyour answer?</string>
     <string name="st_case_confirm_body">Read it again before submitting.</string>
-    <string name="st_case_confirm_ready">Ready to submit • %1$d characters</string>
+    <plurals name="st_case_confirm_ready">
+        <item quantity="one">Ready to submit • %1$d character</item>
+        <item quantity="other">Ready to submit • %1$d characters</item>
+    </plurals>
     <string name="st_case_confirm_final_title">Submission is final</string>
     <string name="st_case_confirm_bullet_1">Only one answer per case study.</string>
     <string name="st_case_confirm_bullet_2">The answer cannot be changed or resubmitted.</string>
@@ -119,7 +122,10 @@
     <string name="st_case_waiting_body">The lecturer will grade your final answer.</string>
     <string name="st_case_waiting_status">Waiting for grading</string>
     <string name="st_case_waiting_submitted">Submitted on</string>
-    <string name="st_case_waiting_answer_meta">Final answer • %1$d characters</string>
+    <plurals name="st_case_waiting_answer_meta">
+        <item quantity="one">Final answer • %1$d character</item>
+        <item quantity="other">Final answer • %1$d characters</item>
+    </plurals>
     <string name="st_case_waiting_view">View submitted answer</string>
     <string name="st_case_waiting_notice">The answer is locked. There is no revision or resubmission option before or after grading.</string>
     <string name="st_case_back_home">Back to home</string>
