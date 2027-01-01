@@ -4,19 +4,19 @@ import com.mamay.eduvark_newrepo.domain.model.TopicStatus
 import com.mamay.eduvark_newrepo.domain.model.UserRole
 import com.mamay.eduvark_newrepo.domain.model.VarkType
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val MAX_CONCURRENCY = 4
 private const val PREPARATION_TIMEOUT_MS = 20_000L
-private const val ADMIN_LIST_PAGE_SIZE = 20
-private const val ADMIN_SUMMARY_PAGE_SIZE = 100
 private const val MAX_ADMIN_SUMMARY_PAGES = 10_000
 
 data class PreparationFailure(
@@ -86,10 +86,12 @@ class PrepareSessionUseCase @Inject constructor(
 
         val topicsValue = topics.await().getOrNull()
         if (activeVark == VarkType.KINESTHETIC && topicsValue != null) {
+            // Beranda memilih dua kartu terbit sebelum memeriksa ketersediaan kasus.
             topicsValue
-                .filter { it.status == TopicStatus.PUBLISHED && it.caseAvailable != false }
+                .filter { it.status == TopicStatus.PUBLISHED }
                 .sortedBy { it.sortOrder }
                 .take(2)
+                .filter { it.caseAvailable != false }
                 .map { topic ->
                     async {
                         runner.run("student-case:${topic.id}") {
@@ -104,27 +106,30 @@ class PrepareSessionUseCase @Inject constructor(
     }
 
     private suspend fun prepareLecturer(runner: TaskRunner): Unit = coroutineScope {
-        val topics = async {
-            runner.run("topics") { getTopicsUseCase(forceRefresh = true) }
-        }
-        val topicsValue = topics.await().getOrNull()
-        if (topicsValue != null) {
-            topicsValue
-                .map { topic ->
-                    async {
-                        runner.run("lecturer-case:${topic.id}") {
-                            getLecturerCaseUseCase(topic.id, forceRefresh = true)
-                        }
+        val topics = runner.run("topics") {
+            getTopicsUseCase(forceRefresh = true)
+        }.getOrNull() ?: return@coroutineScope
+
+        // Bound waiting jobs as well as network calls. Each free worker takes
+        // the next topic immediately, without waiting for a slower batch.
+        val next = AtomicInteger()
+        List(minOf(MAX_CONCURRENCY, topics.size)) {
+            async {
+                while (true) {
+                    ensureActive()
+                    val topic = topics.getOrNull(next.getAndIncrement()) ?: break
+                    runner.run("lecturer-case:${topic.id}") {
+                        getLecturerCaseUseCase(topic.id, forceRefresh = true)
                     }
                 }
-                .awaitAll()
-        }
+            }
+        }.awaitAll()
         Unit
     }
 
     private suspend fun prepareAdmin(runner: TaskRunner) {
         // The Users tab opens with page 1 at the default size.
-        runner.run("admin-users:list") {
+        val users = runner.run("admin-users:list") {
             listAdminUsersUseCase(
                 query = null,
                 role = null,
@@ -133,9 +138,10 @@ class PrepareSessionUseCase @Inject constructor(
                 pageSize = ADMIN_LIST_PAGE_SIZE,
                 forceRefresh = true,
             )
-        }
+        }.getOrNull()
+        if (users?.coversAdminSummary() == true) return
 
-        // Home counts every account, so walk the size-100 pages as well.
+        // A partial or failed Users request must not prevent a complete summary.
         val first = runner.run("admin-users:summary:1") {
             listAdminUsersUseCase(
                 query = null,

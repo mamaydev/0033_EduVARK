@@ -18,24 +18,32 @@
     <string name="lec_analytics_sample_size">• n = %1$d</string>
     <string name="lec_analytics_axis_zero">0%</string>
     <string name="lec_analytics_axis_full">100%</string>
-    <string name="lec_analytics_feedback_note">Arithmetic mean of the latest feedback per student–topic–category. Not responding is not counted as 0%.</string>
     <string name="lec_analytics_feedback_link">View student feedback</string>
     <string name="lec_analytics_kinesthetic_title">Kinesthetic</string>
     <string name="lec_analytics_kinesthetic_score_title">Kinesthetic score</string>
     <string name="lec_analytics_objective_eyebrow">%1$s • Objective</string>
     <string name="lec_analytics_score_out_of">%1$s / 100</string>
     <string name="lec_analytics_no_assessed">No submission has been graded yet.</string>
-    <string name="lec_analytics_assessed_mean">Mean of %1$d graded submissions.</string>
+    <plurals name="lec_analytics_assessed_mean">
+        <item quantity="one">Mean of %1$d graded submission.</item>
+        <item quantity="other">Mean of %1$d graded submissions.</item>
+    </plurals>
     <string name="lec_analytics_not_combined">Not combined with V/A/R feedback.</string>
     <string name="lec_analytics_empty_title">No data to\ndisplay yet.</string>
     <string name="lec_analytics_empty_body">Charts will appear once students submit feedback.</string>
     <string name="lec_analytics_no_percent">— %</string>
-    <string name="lec_analytics_respondents_count">%1$d respondents</string>
+    <plurals name="lec_analytics_respondents_count">
+        <item quantity="one">%1$d respondent</item>
+        <item quantity="other">%1$d respondents</item>
+    </plurals>
     <string name="lec_analytics_no_feedback_message">No V/A/R feedback on this topic.\nNot responding is not counted as 0%.</string>
     <string name="lec_analytics_pick_other_topic">Choose another topic</string>
     <string name="lec_analytics_feedback_eyebrow">Subjective feedback</string>
     <string name="lec_analytics_feedback_title">Hear every voice.</string>
-    <string name="lec_analytics_students_count">%1$d students on this topic</string>
+    <plurals name="lec_analytics_students_count">
+        <item quantity="one">%1$d student on this topic</item>
+        <item quantity="other">%1$d students on this topic</item>
+    </plurals>
     <string name="lec_analytics_category_label">Feedback source category</string>
     <string name="lec_analytics_filter_all">All categories</string>
     <string name="lec_analytics_category_notice">The filter uses the category at feedback time, not the last login choice.</string>
@@ -59,12 +67,12 @@
     <string name="lec_assess_action_reload">Reload</string>
     <string name="lec_assess_hero_ratio">%1$d / %2$d</string>
     <string name="lec_assess_hero_collected">Submitted • %1$d awaiting grading</string>
-    <string name="lec_assess_hero_graded">%1$d graded • %2$d did not submit</string>
+    <string name="lec_assess_hero_graded">%1$d graded • %2$d without submissions</string>
     <string name="lec_assess_filter_label">Status filter</string>
     <string name="lec_assess_filter_all">All statuses</string>
     <string name="lec_assess_filter_waiting">Awaiting grading</string>
     <string name="lec_assess_filter_graded">Graded</string>
-    <string name="lec_assess_filter_missing">Did not submit</string>
+    <string name="lec_assess_filter_missing">No submission</string>
     <string name="lec_assess_filter_empty_notice">No students with this status.</string>
     <string name="lec_assess_list_footer">Tap a student to open the answer and grading.</string>
     <string name="lec_assess_status_graded_scored">Graded • %1$d/100</string>
@@ -79,7 +87,6 @@
     <string name="lec_assess_title_form">Answer grading</string>
     <string name="lec_assess_unavailable_title">Grading unavailable</string>
     <string name="lec_assess_unavailable_message">The student\'s answer could not be loaded.</string>
-    <string name="lec_assess_error_score_range">The score must be 0–100.</string>
     <string name="lec_assess_form_tintbar">Not graded</string>
     <string name="lec_assess_form_subtitle">Kinesthetic case study answer</string>
     <string name="lec_assess_answer_title">Final answer</string>

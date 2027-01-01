@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -109,7 +110,7 @@ fun AdminUsersScreen(
                 NoticeCard(text = state.refreshError.orEmpty(), tone = TintTone.Danger)
                 Spacer(Modifier.height(dimen(R.dimen.space_16)))
             }
-            Eyebrow(stringResource(R.string.admin_users_registered_count, state.total))
+            Eyebrow(pluralStringResource(R.plurals.admin_users_registered_count, state.total, state.total))
             Spacer(Modifier.height(dimen(R.dimen.space_10)))
             Text(text = stringResource(R.string.admin_users_headline), style = EduTheme.type.display)
             Spacer(Modifier.height(dimen(R.dimen.space_10)))

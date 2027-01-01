@@ -20,14 +20,22 @@
     <string name="st_material_topic_bar">Topic %1$s • %2$s</string>
     <string name="st_material_topic_default">Topic</string>
 
-    <!-- Video player -->
+    <!-- Primary material card -->
+    <string name="st_material_image_eyebrow">IMAGE</string>
+    <string name="st_material_image_view">View image</string>
+    <string name="st_material_pdf_eyebrow">PDF DOCUMENT</string>
+    <string name="st_material_document_open">Open document</string>
+    <string name="st_material_link_eyebrow">EXTERNAL LINK</string>
+    <string name="st_material_link_open">Open link</string>
+    <string name="st_material_file_eyebrow">FILE</string>
+    <string name="st_material_file_open">Open file</string>
     <string name="st_material_video_eyebrow">LEARNING VIDEO</string>
     <string name="st_material_video_play">Play video</string>
     <string name="st_material_video_meta_default">Video</string>
 
     <!-- Audio player -->
+    <string name="st_material_audio_eyebrow">LEARNING AUDIO</string>
     <string name="st_material_audio_play">Play audio</string>
-    <string name="st_material_audio_meta_default">Audio</string>
 
     <!-- Read/write module -->
     <string name="st_material_read_eyebrow">Module • %1$s</string>
@@ -44,6 +52,7 @@
 
     <!-- Saved feedback state -->
     <string name="st_material_saved_eyebrow">Feedback saved</string>
+    <string name="st_material_other">Other materials</string>
     <string name="st_material_saved_title">Your understanding\nhas been recorded.</string>
     <string name="st_material_saved_body">You can update your feedback for the same topic and format.</string>
     <string name="st_material_saved_meta">%1$s • Latest feedback</string>
@@ -94,7 +103,10 @@
     <string name="st_case_confirm_eyebrow">Submission confirmation</string>
     <string name="st_case_confirm_title">Are you sure about\nyour answer?</string>
     <string name="st_case_confirm_body">Read it again before submitting.</string>
-    <string name="st_case_confirm_ready">Ready to submit • %1$d characters</string>
+    <plurals name="st_case_confirm_ready">
+        <item quantity="one">Ready to submit • %1$d character</item>
+        <item quantity="other">Ready to submit • %1$d characters</item>
+    </plurals>
     <string name="st_case_confirm_final_title">Submission is final</string>
     <string name="st_case_confirm_bullet_1">Only one answer per case study.</string>
     <string name="st_case_confirm_bullet_2">The answer cannot be changed or resubmitted.</string>
@@ -110,7 +122,10 @@
     <string name="st_case_waiting_body">The lecturer will grade your final answer.</string>
     <string name="st_case_waiting_status">Waiting for grading</string>
     <string name="st_case_waiting_submitted">Submitted on</string>
-    <string name="st_case_waiting_answer_meta">Final answer • %1$d characters</string>
+    <plurals name="st_case_waiting_answer_meta">
+        <item quantity="one">Final answer • %1$d character</item>
+        <item quantity="other">Final answer • %1$d characters</item>
+    </plurals>
     <string name="st_case_waiting_view">View submitted answer</string>
     <string name="st_case_waiting_notice">The answer is locked. There is no revision or resubmission option before or after grading.</string>
     <string name="st_case_back_home">Back to home</string>

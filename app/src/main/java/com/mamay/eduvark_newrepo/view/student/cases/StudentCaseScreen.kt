@@ -1,8 +1,5 @@
 package com.mamay.eduvark_newrepo.view.student.cases
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -19,7 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,8 +26,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mamay.eduvark_newrepo.core.text.P5TextRules
 import com.mamay.eduvark_newrepo.domain.model.CaseStudy
 import com.mamay.eduvark_newrepo.domain.model.Material
-import com.mamay.eduvark_newrepo.domain.model.MaterialOpenEvent
 import com.mamay.eduvark_newrepo.domain.model.SubmissionStatus
+import com.mamay.eduvark_newrepo.view.student.materials.MaterialOpenEffect
 import com.mamay.eduvark_newrepo.view.student.materials.materialOpenFailureText
 import com.mamay.eduvark_newrepo.ui.components.ArrowTitle
 import com.mamay.eduvark_newrepo.ui.components.CardEyebrow
@@ -72,8 +69,6 @@ fun StudentCaseScreen(
     var answer by rememberSaveable { mutableStateOf("") }
     var confirming by rememberSaveable { mutableStateOf(false) }
 
-    val context = LocalContext.current
-
     LaunchedEffect(state.sessionExpired) {
         if (state.sessionExpired) {
             viewModel.onSessionExpiredHandled()
@@ -81,29 +76,12 @@ fun StudentCaseScreen(
         }
     }
 
-    // FR-015: FILE diunduh lewat alamat tetap terautentikasi; LINK memakai tujuan
-    // yang baru diperiksa izinnya. Tidak ada URL storage langsung di klien.
-    LaunchedEffect(state.openEvent) {
-        val event = state.openEvent ?: return@LaunchedEffect
-        try {
-            when (event) {
-                is MaterialOpenEvent.OpenFile -> context.startActivity(
-                    Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(Uri.parse(event.contentUri), event.mime)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    },
-                )
-
-                is MaterialOpenEvent.OpenExternal -> context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse(event.url)),
-                )
-            }
-        } catch (error: ActivityNotFoundException) {
-            viewModel.onOpenDispatchFailed()
-        } finally {
-            viewModel.onOpenEventConsumed()
-        }
-    }
+    MaterialOpenEffect(
+        event = state.openEvent,
+        currentEvent = { viewModel.state.value.openEvent },
+        onDispatchFailed = viewModel::onOpenDispatchFailed,
+        onConsumed = viewModel::onOpenEventConsumed,
+    )
 
     val materialsContent: @Composable () -> Unit = {
         SupportingMaterials(
@@ -421,8 +399,9 @@ private fun ConfirmSubmission(
             Spacer(Modifier.height(dimen(R.dimen.space_8)))
             Text(text = topicTitle.ifBlank { topicFallback }, style = EduTheme.type.headline)
             Spacer(Modifier.height(dimen(R.dimen.space_10)))
+            val answerLength = P5TextRules.answerLength(answer)
             Text(
-                text = stringResource(R.string.st_case_confirm_ready, P5TextRules.answerLength(answer)),
+                text = pluralStringResource(R.plurals.st_case_confirm_ready, answerLength, answerLength),
                 style = EduTheme.type.bodySmall.copy(color = EduTheme.colors.lime, fontWeight = FontWeight.Bold),
             )
             Spacer(Modifier.height(dimen(R.dimen.space_8)))
@@ -519,8 +498,9 @@ private fun WaitingCase(
                 style = EduTheme.type.bodyStrong,
             )
             Spacer(Modifier.height(dimen(R.dimen.space_10)))
+            val answerLength = P5TextRules.answerLength(caseStudy.answer.orEmpty())
             Text(
-                text = stringResource(R.string.st_case_waiting_answer_meta, P5TextRules.answerLength(caseStudy.answer.orEmpty())),
+                text = pluralStringResource(R.plurals.st_case_waiting_answer_meta, answerLength, answerLength),
                 style = EduTheme.type.bodySmall.copy(color = EduTheme.colors.lime),
             )
             if (!caseStudy.answer.isNullOrBlank()) {

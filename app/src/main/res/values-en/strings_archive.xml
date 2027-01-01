@@ -6,7 +6,6 @@
 <resources>
     <!-- LecturerArchiveScreen / entry point -->
     <string name="lec_archive_title">Grading history</string>
-    <string name="lec_archive_eyebrow">Database Implementation</string>
     <string name="lec_archive_headline">Archived topic\nhistory.</string>
     <string name="lec_archive_body">Archived topics keep their answers and grades. Open one to read the submissions or give the first grade to an answer saved before the archive.</string>
     <string name="lec_archive_open_link">Archived topic history</string>
@@ -15,12 +14,14 @@
     <string name="lec_archive_reload">Reload</string>
     <string name="lec_archive_notice">History is read-only apart from the first grade; final grades never change.</string>
     <string name="lec_archive_archived_at">Archived %1$s</string>
-    <string name="lec_archive_count">%1$d submissions</string>
+    <plurals name="lec_archive_count">
+        <item quantity="one">%1$d submission</item>
+        <item quantity="other">%1$d submissions</item>
+    </plurals>
     <string name="lec_archive_open">Open submissions and grading</string>
 
     <!-- StudentArchiveScreen / entry point -->
     <string name="st_archive_title">Grade history</string>
-    <string name="st_archive_eyebrow">Database Implementation</string>
     <string name="st_archive_headline">Saved\ngrades.</string>
     <string name="st_archive_body">Archived topics keep the grade and lecturer comment for you.</string>
     <string name="st_archive_open_link">Grade history</string>

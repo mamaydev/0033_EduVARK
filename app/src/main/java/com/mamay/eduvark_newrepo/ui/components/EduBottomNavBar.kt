@@ -125,19 +125,19 @@ fun EduBottomNavBar(
     val labelGap = dimen(R.dimen.space_4)
     val rimWidth = dimen(R.dimen.bottom_bar_rim)
 
-    val inactiveIcon = colors.mutedSoft
-    val activeIcon = colors.onBrand
-    val activeLabel = colors.lime
+    val inactiveIcon = colors.navInactive
+    val activeIcon = colors.ink
+    val activeLabel = colors.gold
     val feedbackRadius = iconSize / 2f + dimen(R.dimen.space_4)
     val focusRingWidth = dimen(R.dimen.space_2)
     val iconFeedback = ripple(
         bounded = false,
         radius = feedbackRadius,
-        color = colors.mutedSoft,
+        color = colors.navInactive,
     )
     // Inactive labels are deliberately brighter than inactive icons: the label
     // is the smallest text in the bar and must stay legible at a glance.
-    val inactiveLabel = colors.muted
+    val inactiveLabel = colors.navLabel
 
     Box(
         modifier = modifier
@@ -181,12 +181,12 @@ fun EduBottomNavBar(
                     cornerMin = cornerMin.toPx(),
                 )
 
-                drawPath(silhouette, color = colors.surface)
+                drawPath(silhouette, color = colors.navSurface)
                 // A hairline rim follows the whole silhouette (cradle included),
                 // keeping the floating bar readable on the dark palette.
                 drawPath(
                     path = silhouette,
-                    color = colors.border,
+                    color = colors.navSurface,
                     style = Stroke(width = rim),
                 )
                 // The indicator is visual only; the touch target and the
@@ -246,7 +246,7 @@ fun EduBottomNavBar(
                                 .drawBehind {
                                     if (focused) {
                                         drawCircle(
-                                            color = if (rise > 0.5f) activeIcon else colors.lavender,
+                                            color = if (rise > 0.5f) activeIcon else colors.gold,
                                             radius = feedbackRadius.toPx(),
                                             style = Stroke(width = focusRingWidth.toPx()),
                                         )

@@ -20,17 +20,14 @@
     <string name="home_first_name_fallback_lecturer">Sir/Ma\'am</string>
     <string name="home_display_student">Ready to understand something new?</string>
     <string name="home_display_kinesthetic">Time to try it hands-on.</string>
-    <string name="home_hero_eyebrow_kinesthetic">DATABASE IMPLEMENTATION</string>
-    <string name="home_hero_eyebrow_student">IBD • ODD SEMESTER 2026/2027</string>
     <string name="home_hero_title_kinesthetic">Learning through case studies.</string>
     <string name="home_class_name">Database Implementation</string>
-    <string name="home_hero_vark_preference">%1$s • Account preference</string>
     <string name="home_vark_not_selected">VARK not selected</string>
     <string name="home_vark_acronym">VARK</string>
     <string name="home_hero_kinesthetic_note">Text answer. One final submission.</string>
     <string name="home_continue_learning">Continue learning</string>
-    <string name="home_stat_materials_available">Materials Available</string>
-    <string name="home_stat_materials_pending">Materials Not Completed</string>
+    <string name="home_stat_materials_available">Available materials</string>
+    <string name="home_stat_materials_pending">Not completed</string>
     <string name="home_stat_placeholder">—</string>
     <string name="home_section_cases">Case studies for you</string>
     <string name="home_section_continue_topics">Continue topics</string>
@@ -38,8 +35,8 @@
     <string name="home_empty_topics_title">No topics published yet.</string>
     <string name="home_empty_topics_message">Topics will appear after the lecturer publishes them.</string>
     <string name="home_kinesthetic_notice">Kinesthetic uses lecturer grading, not the understanding feedback slider.</string>
-    <string name="home_display_lecturer">Help every learning style grow.</string>
-    <string name="home_hero_eyebrow_lecturer">COURSES TAUGHT</string>
+    <string name="home_display_lecturer">Manage learning in your IBD class.</string>
+    <string name="home_hero_eyebrow_lecturer">Course</string>
     <string name="home_stat_published_topics">Published topics</string>
     <string name="home_stat_drafts">Drafts</string>
     <string name="home_section_priority">Today\'s priorities</string>
@@ -48,11 +45,12 @@
     <string name="home_card_analytics_title">Monitor class understanding</string>
     <string name="home_link_open_analytics">Open analytics</string>
     <string name="home_button_create_topic">+ New topic</string>
-    <string name="home_eyebrow_admin">Administration</string>
-    <string name="home_display_admin">Accounts in order.\nLearning stays on track.</string>
-    <string name="home_hero_eyebrow_admin">EDUVARK • IBD CLASS</string>
-    <string name="home_hero_accounts_total">%1$d accounts</string>
-    <string name="home_hero_accounts_breakdown">%1$d students • %2$d lecturers • %3$d admins</string>
+    <string name="home_display_admin">EduVARK administration</string>
+    <string name="home_hero_eyebrow_admin">IBD class</string>
+    <plurals name="home_hero_accounts_total">
+        <item quantity="one">%1$d account</item>
+        <item quantity="other">%1$d accounts</item>
+    </plurals>
     <string name="home_stat_active_accounts">Active accounts</string>
     <string name="home_stat_inactive_accounts">Inactive</string>
     <string name="home_button_manage_users">Manage users</string>
@@ -63,24 +61,17 @@
     <string name="home_case_action_view_grade">View grade &amp; lecturer comments</string>
     <string name="home_case_action_view_status">View submission status</string>
     <string name="home_case_action_work">Work on case study</string>
-    <string name="home_case_eyebrow">Topic %1$s • Kinesthetic</string>
     <string name="home_case_deadline">Deadline: %1$s</string>
-    <string name="home_topic_order_label">Topic %1$s  /  Database Implementation</string>
-    <string name="home_topic_meta_kinesthetic">Text answer • One final submission</string>
-    <string name="home_topic_meta_format">Format %1$s</string>
-    <string name="home_topic_status_open_case">Open case study</string>
+    <string name="home_topic_order_label">Topic %1$s</string>
     <string name="home_topic_status_available">Available • %1$s</string>
     <string name="home_topic_status_unavailable">Not available</string>
 
     <!-- StudentTopicsScreen.kt -->
     <string name="st_topic_screen_title">Learning topics</string>
     <string name="st_topic_class_name">Database Implementation</string>
-    <string name="st_topic_display">Your learning space</string>
-    <string name="st_topic_summary">Number of available topics: %1$d</string>
     <string name="st_topic_search_label">Search topics</string>
     <string name="st_topic_search_placeholder">Search topic titles…</string>
     <string name="st_topic_no_match">No topics match \"%1$s\".</string>
-    <string name="st_topic_order_label">Topic %1$s  /  Database Implementation</string>
     <string name="st_topic_meta_kinesthetic">Text answer • One final submission</string>
     <string name="st_topic_meta_kinesthetic_material">Kinesthetic material</string>
     <string name="st_topic_meta_kinesthetic_unavailable">Material and case study not available yet</string>

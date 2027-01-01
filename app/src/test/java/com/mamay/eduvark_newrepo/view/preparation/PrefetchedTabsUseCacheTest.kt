@@ -26,6 +26,7 @@ import com.mamay.eduvark_newrepo.domain.usecase.ListAdminUsersUseCase
 import com.mamay.eduvark_newrepo.domain.usecase.LogoutUseCase
 import com.mamay.eduvark_newrepo.view.account.AccountViewModel
 import com.mamay.eduvark_newrepo.view.admin.users.AdminUsersViewModel
+import com.mamay.eduvark_newrepo.view.home.AdminSummary
 import com.mamay.eduvark_newrepo.view.home.HomeViewModel
 import com.mamay.eduvark_newrepo.view.lecturer.hub.LecturerHubMode
 import com.mamay.eduvark_newrepo.view.lecturer.hub.LecturerHubViewModel
@@ -139,6 +140,42 @@ class PrefetchedTabsUseCacheTest {
     }
 
     @Test
+    fun adminHomeReusesACompleteListUntilRefreshOrSessionInvalidation() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val fixture = Fixture(profile.copy(role = UserRole.ADMIN, activeVark = null))
+            val listUsers = fixture.listAdminUsersUseCase()
+            listUsers(null, null, null, page = 1, pageSize = 20, forceRefresh = true)
+            val home = fixture.homeViewModel()
+            runCurrent()
+
+            assertEquals(1, fixture.calls.adminLists)
+            assertEquals(AdminSummary(1, 1, 0, 0, 0, 1), home.state.value.adminSummary)
+            assertEquals(listOf(adminUser), home.state.value.adminUsers)
+
+            home.refresh()
+            runCurrent()
+            assertEquals(2, fixture.calls.adminLists)
+
+            fixture.cache.invalidateAll()
+            home.load()
+            runCurrent()
+            assertEquals(3, fixture.calls.adminLists)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun filteredUsersCannotSatisfyAnUnfilteredSummary() = runTest {
+        val fixture = Fixture()
+        val listUsers = fixture.listAdminUsersUseCase()
+        listUsers(null, UserRole.ADMIN, null, page = 1, pageSize = 20)
+        listUsers(null, null, null, page = 1, pageSize = 100)
+        assertEquals(2, fixture.calls.adminLists)
+    }
+
+    @Test
     fun adminUsersTabOpensFromTheCachedPageAndPullToRefreshForcesTheNetwork() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
@@ -170,14 +207,14 @@ class PrefetchedTabsUseCacheTest {
         }
     }
 
-    private class Fixture {
+    private class Fixture(private val user: UserProfile = profile) {
         val calls = Calls()
         val cache = SessionDataCache()
 
         private val auth = object : AuthRepository by unused<AuthRepository>() {
             override suspend fun me(): UserProfile {
                 calls.me += 1
-                return profile
+                return user
             }
         }
 

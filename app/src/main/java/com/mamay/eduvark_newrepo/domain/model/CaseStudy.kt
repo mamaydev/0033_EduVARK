@@ -1,5 +1,13 @@
 package com.mamay.eduvark_newrepo.domain.model
 
+import java.util.Date
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+@OptIn(ExperimentalTime::class)
+internal fun parseCaseDeadline(iso: String?): Date? =
+    iso?.let { Instant.parseOrNull(it) }?.let { Date(it.toEpochMilliseconds()) }
+
 enum class SubmissionStatus(val wireValue: String, val label: String) {
     BELUM_MENGUMPULKAN("BELUM_MENGUMPULKAN", "Belum Mengumpulkan"),
     TIDAK_MENGUMPULKAN("TIDAK_MENGUMPULKAN", "Tidak Mengumpulkan"),

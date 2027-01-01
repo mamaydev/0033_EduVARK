@@ -60,15 +60,15 @@ fun eduTypeStyles(palette: EduPalette): EduTypeStyles = EduTypeStyles(
     display = TextStyle(
         fontFamily = EduFontFamily,
         fontWeight = FontWeight.ExtraBold,
-        fontSize = dimenSp(R.dimen.text_size_30),
-        lineHeight = dimenSp(R.dimen.text_line_37),
+        fontSize = dimenSp(R.dimen.text_size_26),
+        lineHeight = dimenSp(R.dimen.text_line_33),
         letterSpacing = dimenSp(R.dimen.text_tracking_n0_6),
         color = palette.ink,
     ),
     displaySmall = TextStyle(
         fontFamily = EduFontFamily,
         fontWeight = FontWeight.ExtraBold,
-        fontSize = dimenSp(R.dimen.text_size_26),
+        fontSize = dimenSp(R.dimen.text_size_24),
         lineHeight = dimenSp(R.dimen.text_line_33),
         letterSpacing = dimenSp(R.dimen.text_tracking_n0_4),
         color = palette.ink,
@@ -161,7 +161,7 @@ fun eduTypeStyles(palette: EduPalette): EduTypeStyles = EduTypeStyles(
         fontSize = dimenSp(R.dimen.text_size_11),
         lineHeight = dimenSp(R.dimen.text_line_14),
         letterSpacing = dimenSp(R.dimen.text_tracking_1_2),
-        color = palette.lime,
+        color = palette.brand,
     ),
     button = TextStyle(
         fontFamily = EduFontFamily,
@@ -188,7 +188,7 @@ fun eduTypeStyles(palette: EduPalette): EduTypeStyles = EduTypeStyles(
         fontWeight = FontWeight.Bold,
         fontSize = dimenSp(R.dimen.text_size_13),
         lineHeight = dimenSp(R.dimen.text_line_19),
-        color = palette.lavenderDim,
+        color = palette.brand,
     ),
 )
 

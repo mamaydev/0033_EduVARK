@@ -22,14 +22,12 @@
     <string name="nav_profil">Profile</string>
 
     <!-- Login -->
-    <string name="auth_hero_eyebrow">EDUVARK</string>
-    <string name="auth_hero_title">One class.\nMany ways\nto understand.</string>
-    <string name="auth_welcome_eyebrow">Welcome</string>
-    <string name="auth_title">Sign in to learn</string>
-    <string name="auth_login_id_label">NIM/NIDN</string>
-    <string name="auth_login_id_placeholder">NIM / NIDN</string>
+    <string name="auth_title">Welcome</string>
+    <string name="auth_login_subtitle">Sign in to continue to EduVARK.</string>
+    <string name="auth_login_id_label">NIM, NIDN, or Admin ID</string>
+    <string name="auth_login_id_placeholder">Enter 10 or 11 digits</string>
     <string name="auth_password_label">Password</string>
-    <string name="auth_password_placeholder">Password</string>
+    <string name="auth_password_placeholder">Enter your password</string>
     <string name="auth_password_leading">password</string>
     <string name="auth_submit">Sign in</string>
     <string name="auth_submit_loading">Processing…</string>

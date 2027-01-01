@@ -5,7 +5,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -35,22 +35,19 @@ object EduTheme {
         get() = LocalEduType.current
 }
 
-/**
- * The redesign (docs/Desain/redesain) only defines a dark appearance, so the app
- * always renders dark and only flips the system bar icons to light.
- */
+/** Light surfaces match the launch window and the native form controls. */
 @Composable
-fun eduColorScheme(colors: EduPalette): androidx.compose.material3.ColorScheme = darkColorScheme(
-    primary = colors.lime,
+fun eduColorScheme(colors: EduPalette): androidx.compose.material3.ColorScheme = lightColorScheme(
+    primary = colors.brand,
     onPrimary = colors.onBrand,
-    primaryContainer = colors.lavender,
-    onPrimaryContainer = colors.onBrand,
-    secondary = colors.lavender,
+    primaryContainer = colors.brandTint,
+    onPrimaryContainer = colors.brand,
+    secondary = colors.success,
     onSecondary = colors.onBrand,
-    secondaryContainer = colors.purpleTint,
-    onSecondaryContainer = colors.lavender,
-    tertiary = colors.amber,
-    onTertiary = colors.onBrand,
+    secondaryContainer = colors.successTint,
+    onSecondaryContainer = colors.success,
+    tertiary = colors.gold,
+    onTertiary = colors.ink,
     tertiaryContainer = colors.amberTint,
     onTertiaryContainer = colors.amber,
     error = colors.danger,
@@ -61,7 +58,8 @@ fun eduColorScheme(colors: EduPalette): androidx.compose.material3.ColorScheme =
     onBackground = colors.ink,
     surface = colors.surface,
     onSurface = colors.ink,
-    surfaceVariant = colors.surface,
+    surfaceTint = colors.surface,
+    surfaceVariant = colors.soft,
     onSurfaceVariant = colors.muted,
     surfaceContainer = colors.surface,
     surfaceContainerHigh = colors.surface,
@@ -90,8 +88,8 @@ fun EduVarkTheme(
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
             WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = false
-                isAppearanceLightNavigationBars = false
+                isAppearanceLightStatusBars = true
+                isAppearanceLightNavigationBars = true
             }
         }
     }

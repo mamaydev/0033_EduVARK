@@ -1,6 +1,5 @@
 package com.mamay.eduvark_newrepo.core.network
 
-import android.util.Log
 import com.mamay.eduvark_newrepo.BuildConfig
 import dagger.Module
 import dagger.Provides
@@ -11,7 +10,6 @@ import javax.inject.Singleton
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
@@ -28,27 +26,12 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideLoggingInterceptor(): HttpLoggingInterceptor =
-        HttpLoggingInterceptor { message -> Log.d("EduVARK-HTTP", message) }.apply {
-            // BASIC logs method/URL/status only; no headers, bodies, passwords, or tokens.
-            level = if (BuildConfig.DEBUG) {
-                Log.i("EduVARK", "API_BASE_URL=" + BuildConfig.API_BASE_URL)
-                HttpLoggingInterceptor.Level.BASIC
-            } else {
-                HttpLoggingInterceptor.Level.NONE
-            }
-        }
-
-    @Provides
-    @Singleton
     fun provideRefreshApi(
         json: Json,
-        loggingInterceptor: HttpLoggingInterceptor,
         clientCompatibilityInterceptor: ClientCompatibilityInterceptor,
     ): RefreshApi {
         val client = OkHttpClient.Builder()
             .addInterceptor(clientCompatibilityInterceptor)
-            .addInterceptor(loggingInterceptor)
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
@@ -67,12 +50,10 @@ object NetworkModule {
     fun provideOkHttpClient(
         authInterceptor: AuthInterceptor,
         tokenAuthenticator: TokenAuthenticator,
-        loggingInterceptor: HttpLoggingInterceptor,
         clientCompatibilityInterceptor: ClientCompatibilityInterceptor,
     ): OkHttpClient = OkHttpClient.Builder()
         .addInterceptor(clientCompatibilityInterceptor)
         .addInterceptor(authInterceptor)
-        .addInterceptor(loggingInterceptor)
         .authenticator(tokenAuthenticator)
         .retryOnConnectionFailure(true)
         .connectTimeout(30, TimeUnit.SECONDS)

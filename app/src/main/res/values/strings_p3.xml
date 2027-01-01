@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Login identifier (FR-001/036) -->
-    <string name="p3_login_helper_digits">Hanya angka 0–9, maksimal 11 digit.</string>
-    <string name="p3_login_submit_hint">Masukkan NIM/NIDN 10–11 digit untuk melanjutkan.</string>
-
     <!-- Admin account identity (FR-034/036) -->
     <string name="p3_admin_login_id_label">NIM/NIDN</string>
     <string name="p3_admin_login_id_placeholder">NIM / NIDN</string>

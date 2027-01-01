@@ -12,6 +12,7 @@ import com.mamay.eduvark_newrepo.domain.model.TopicStatus
 import com.mamay.eduvark_newrepo.domain.model.VarkType
 import com.mamay.eduvark_newrepo.domain.model.UserProfile
 import com.mamay.eduvark_newrepo.domain.model.UserRole
+import com.mamay.eduvark_newrepo.domain.usecase.ADMIN_SUMMARY_PAGE_SIZE
 import com.mamay.eduvark_newrepo.domain.usecase.GetMeUseCase
 import com.mamay.eduvark_newrepo.domain.usecase.GetStudentCaseUseCase
 import com.mamay.eduvark_newrepo.domain.usecase.GetStudentDashboardUseCase
@@ -205,13 +206,12 @@ class HomeViewModel @Inject constructor(
     }
 
     private suspend fun loadAdminDashboard(forceRefresh: Boolean) {
-        val pageSize = 100
         val firstPage = listAdminUsersUseCase(
             query = null,
             role = null,
             status = null,
             page = 1,
-            pageSize = pageSize,
+            pageSize = ADMIN_SUMMARY_PAGE_SIZE,
             forceRefresh = forceRefresh,
         )
         val users = firstPage.items.toMutableList()
@@ -224,7 +224,7 @@ class HomeViewModel @Inject constructor(
                 role = null,
                 status = null,
                 page = page,
-                pageSize = pageSize,
+                pageSize = ADMIN_SUMMARY_PAGE_SIZE,
                 forceRefresh = forceRefresh,
             )
             if (nextPage.items.isEmpty() || nextPage.total != firstPage.total) {

@@ -1,8 +1,6 @@
 package com.mamay.eduvark_newrepo.view.lecturer.materials
 
-import android.content.Context
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -30,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -66,12 +65,6 @@ import com.mamay.eduvark_newrepo.ui.theme.EduTheme
 import com.mamay.eduvark_newrepo.R
 import com.mamay.eduvark_newrepo.ui.theme.dimen
 
-private data class PickedFile(
-    val fileName: String,
-    val mime: String,
-    val bytes: ByteArray,
-)
-
 /**
  * Kelola materi per kategori (mockups 21 and 22).
  *
@@ -85,7 +78,7 @@ fun LecturerMaterialsScreen(
     viewModel: LecturerMaterialsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val context = LocalContext.current.applicationContext
 
     var formOpen by rememberSaveable { mutableStateOf(false) }
     var formVarkKey by rememberSaveable { mutableStateOf(VarkType.VISUAL.wireValue) }
@@ -94,14 +87,12 @@ fun LecturerMaterialsScreen(
     var formMode by rememberSaveable { mutableStateOf(SOURCE_FILE) }
     var formError by rememberSaveable { mutableStateOf<String?>(null) }
     var showActionError by rememberSaveable { mutableStateOf(false) }
-    var pickedFile by remember { mutableStateOf<PickedFile?>(null) }
-    var expandedKeys by remember { mutableStateOf(setOf<String>()) }
+    val pickedFile = state.pickedFile
+    var expandedKeys by rememberSaveable { mutableStateOf(setOf<String>()) }
     var deleteTarget by remember { mutableStateOf<Material?>(null) }
-    var replaceTarget by remember { mutableStateOf<Material?>(null) }
+    var replaceTargetId by rememberSaveable { mutableStateOf<String?>(null) }
 
-    var pendingSave by remember { mutableStateOf(false) }
-    var sawSaving by remember { mutableStateOf(false) }
-    var baselineIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var createdIdAtOpen by rememberSaveable { mutableStateOf<String?>(null) }
 
     val formVark = VarkType.fromWire(formVarkKey) ?: VarkType.VISUAL
     val fileReadError = stringResource(R.string.lec_material_file_read_error)
@@ -117,17 +108,17 @@ fun LecturerMaterialsScreen(
         formTitle = ""
         formLink = ""
         formMode = SOURCE_FILE
-        pickedFile = null
+        viewModel.clearPickedFile()
     }
 
     val openForm: (VarkType) -> Unit = { vark ->
+        createdIdAtOpen = state.lastCreatedId
         formVarkKey = vark.wireValue
         formTitle = ""
         formLink = ""
         formMode = SOURCE_FILE
         formError = null
         showActionError = false
-        pickedFile = null
         formOpen = true
     }
 
@@ -135,74 +126,39 @@ fun LecturerMaterialsScreen(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri: Uri? ->
         if (uri != null) {
-            val fileName = queryFileName(context, uri, defaultFileName)
-            val mime = context.contentResolver.getType(uri) ?: "application/octet-stream"
-            val bytes = runCatching {
-                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            }.getOrNull()
-
-            if (bytes == null) {
-                formError = fileReadError
-            } else {
-                pickedFile = PickedFile(fileName = fileName, mime = mime, bytes = bytes)
-                formMode = SOURCE_FILE
-                if (formTitle.isBlank()) {
-                    formTitle = fileName.substringBeforeLast('.').ifBlank { fileName }
-                }
-                formError = null
-            }
+            viewModel.selectFile { context.readUpload(uri, defaultFileName) }
         }
     }
 
     val replacePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri: Uri? ->
-        val target = replaceTarget
-        replaceTarget = null
-        if (uri == null || target == null) return@rememberLauncherForActivityResult
-        val fileName = queryFileName(context, uri, defaultFileName)
-        val mime = context.contentResolver.getType(uri) ?: "application/octet-stream"
-        val bytes = runCatching {
-            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-        }.getOrNull()
-        if (bytes == null) {
-            viewModel.reportError(fileReadError)
-        } else {
-            viewModel.replaceFile(
-                materialId = target.id,
-                payload = UploadPayload(fileName = fileName, mime = mime, bytes = bytes),
-            )
-        }
+        val targetId = replaceTargetId
+        replaceTargetId = null
+        if (uri == null || targetId == null) return@rememberLauncherForActivityResult
+        viewModel.replaceFile(targetId, fileReadError) { context.readUpload(uri, defaultFileName) }
     }
 
-    LaunchedEffect(pendingSave, state.isSaving, state.materials, state.actionError) {
-        if (!pendingSave) return@LaunchedEffect
-        if (state.isSaving) {
-            sawSaving = true
-            return@LaunchedEffect
+    LaunchedEffect(state.filePick) {
+        when (state.filePick) {
+            FilePickState.FAILED -> formError = fileReadError
+            FilePickState.SELECTED -> {
+                formMode = SOURCE_FILE
+                if (formTitle.isBlank() && pickedFile != null) {
+                    formTitle = pickedFile.fileName.substringBeforeLast('.').ifBlank { pickedFile.fileName }
+                }
+                formError = null
+            }
+            else -> return@LaunchedEffect
         }
-        val created = state.materials.any { it.id !in baselineIds }
-        when {
-            // The refreshed list already contains the new material.
-            created -> {
-                pendingSave = false
-                sawSaving = false
-                expandedKeys = expandedKeys + formVark.wireValue
-                closeForm()
-            }
-            // A failure surfaces through actionError once saving has finished.
-            sawSaving && state.actionError != null -> {
-                pendingSave = false
-                sawSaving = false
-            }
-            // Saving finished without an error and without a visible list change.
-            sawSaving -> {
-                pendingSave = false
-                sawSaving = false
-                expandedKeys = expandedKeys + formVark.wireValue
-                closeForm()
-            }
-        }
+        viewModel.consumeFilePick()
+    }
+
+    val created = formOpen && state.lastCreatedId != null && state.lastCreatedId != createdIdAtOpen
+    LaunchedEffect(created) {
+        if (!created) return@LaunchedEffect
+        expandedKeys = expandedKeys + formVark.wireValue
+        closeForm()
     }
 
     EduScreen(
@@ -252,7 +208,7 @@ fun LecturerMaterialsScreen(
                 onModeChange = {
                     formMode = it
                     formError = null
-                    if (it == SOURCE_LINK) pickedFile = null
+                    if (it == SOURCE_LINK) viewModel.clearPickedFile()
                 },
                 link = formLink,
                 onLinkChange = {
@@ -267,10 +223,10 @@ fun LecturerMaterialsScreen(
                 },
                 error = formError,
                 actionError = state.actionError.takeIf { showActionError },
-                isSaving = state.isSaving,
+                isSaving = state.isSaving || created,
+                readingFile = state.filePick != FilePickState.IDLE,
                 onSubmit = {
                     showActionError = true
-                    val file = pickedFile
                     when {
                         formTitle.trim().isEmpty() ->
                             formError = titleRequiredError
@@ -278,35 +234,13 @@ fun LecturerMaterialsScreen(
                         formMode == SOURCE_LINK && formLink.trim().isEmpty() ->
                             formError = linkRequiredError
 
-                        formMode == SOURCE_FILE && file == null ->
+                        formMode == SOURCE_FILE && pickedFile == null ->
                             formError = fileRequiredError
 
-                        formMode == SOURCE_LINK -> {
-                            baselineIds = state.materials.map { it.id }.toSet()
-                            sawSaving = false
-                            pendingSave = true
+                        formMode == SOURCE_LINK ->
                             viewModel.addLink(formTitle.trim(), formVark, formLink.trim())
-                        }
 
-                        else -> {
-                            val selected = file
-                            if (selected == null) {
-                                formError = fileRequiredError
-                            } else {
-                                baselineIds = state.materials.map { it.id }.toSet()
-                                sawSaving = false
-                                pendingSave = true
-                                viewModel.upload(
-                                    title = formTitle.trim(),
-                                    vark = formVark,
-                                    payload = UploadPayload(
-                                        fileName = selected.fileName,
-                                        mime = selected.mime,
-                                        bytes = selected.bytes,
-                                    ),
-                                )
-                            }
-                        }
+                        else -> viewModel.upload(formTitle.trim(), formVark, fileReadError)
                     }
                 },
                 modifier = Modifier.padding(padding),
@@ -316,6 +250,9 @@ fun LecturerMaterialsScreen(
                 topic = topic,
                 materials = state.materials,
                 actionError = state.actionError,
+                refreshFailed = state.refreshFailed,
+                onRetryRefresh = viewModel::retryRefresh,
+                isSaving = state.isSaving,
                 expandedKeys = expandedKeys,
                 onToggle = { vark ->
                     expandedKeys = if (vark.wireValue in expandedKeys) {
@@ -327,7 +264,7 @@ fun LecturerMaterialsScreen(
                 onAdd = openForm,
                 onDelete = { deleteTarget = it },
                 onReplace = { material ->
-                    replaceTarget = material
+                    replaceTargetId = material.id
                     replacePicker.launch(
                         arrayOf("application/pdf", "image/*", "audio/*", "video/*"),
                     )
@@ -378,6 +315,9 @@ private fun MaterialsContent(
     topic: Topic,
     materials: List<Material>,
     actionError: String?,
+    refreshFailed: Boolean,
+    onRetryRefresh: () -> Unit,
+    isSaving: Boolean,
     expandedKeys: Set<String>,
     onToggle: (VarkType) -> Unit,
     onAdd: (VarkType) -> Unit,
@@ -390,6 +330,20 @@ private fun MaterialsContent(
     ScrollColumn(modifier = modifier, spacing = dimen(R.dimen.dimen_0)) {
         if (actionError != null) {
             NoticeCard(text = actionError, tone = TintTone.Danger)
+            Spacer(Modifier.height(dimen(R.dimen.space_16)))
+        }
+
+        if (refreshFailed) {
+            NoticeCard(
+                text = stringResource(R.string.lec_material_saved_refresh_failed),
+                tone = TintTone.Amber,
+            )
+            Spacer(Modifier.height(dimen(R.dimen.space_8)))
+            TextLink(
+                text = stringResource(R.string.lec_material_retry),
+                onClick = onRetryRefresh,
+                enabled = !isSaving,
+            )
             Spacer(Modifier.height(dimen(R.dimen.space_16)))
         }
 
@@ -435,6 +389,7 @@ private fun MaterialsContent(
             CategoryCard(
                 vark = vark,
                 materials = materials.filter { it.vark == vark },
+                isSaving = isSaving,
                 expanded = vark.wireValue in expandedKeys,
                 onToggle = { onToggle(vark) },
                 onAdd = { onAdd(vark) },
@@ -456,6 +411,7 @@ private fun MaterialsContent(
 private fun CategoryCard(
     vark: VarkType,
     materials: List<Material>,
+    isSaving: Boolean,
     expanded: Boolean,
     onToggle: () -> Unit,
     onAdd: () -> Unit,
@@ -472,8 +428,9 @@ private fun CategoryCard(
         else -> {
             val labels = mutableListOf<String>()
             for (material in materials) labels += sourceLabel(material)
-            stringResource(
-                R.string.lec_material_meta_count,
+            pluralStringResource(
+                R.plurals.lec_material_meta_count,
+                materials.size,
                 materials.size,
                 labels.distinct().joinToString(metaSeparator),
             )
@@ -500,6 +457,7 @@ private fun CategoryCard(
             materials.forEach { material ->
                 MaterialRow(
                     material = material,
+                    isSaving = isSaving,
                     onDelete = { onDelete(material) },
                     onReplace = { onReplace(material) },
                 )
@@ -529,6 +487,7 @@ private fun CategoryCard(
             }
             TextLink(
                 text = stringResource(R.string.lec_material_link_add),
+                enabled = !isSaving,
                 onClick = onAdd,
                 color = EduTheme.colors.lime,
                 icon = false,
@@ -548,6 +507,7 @@ private fun CategoryCard(
 @Composable
 private fun MaterialRow(
     material: Material,
+    isSaving: Boolean,
     onDelete: () -> Unit,
     onReplace: () -> Unit,
 ) {
@@ -565,6 +525,7 @@ private fun MaterialRow(
         if (material.kind == MaterialKind.FILE) {
             TextLink(
                 text = stringResource(R.string.lec_material_action_replace),
+                enabled = !isSaving,
                 onClick = onReplace,
                 color = EduTheme.colors.lime,
                 icon = false,
@@ -573,6 +534,7 @@ private fun MaterialRow(
         }
         TextLink(
             text = stringResource(R.string.lec_material_action_delete),
+            enabled = !isSaving,
             onClick = onDelete,
             color = EduTheme.colors.danger,
             icon = false,
@@ -590,11 +552,12 @@ private fun UploadForm(
     onModeChange: (String) -> Unit,
     link: String,
     onLinkChange: (String) -> Unit,
-    pickedFile: PickedFile?,
+    pickedFile: UploadPayload?,
     onPickFile: () -> Unit,
     error: String?,
     actionError: String?,
     isSaving: Boolean,
+    readingFile: Boolean,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -649,13 +612,13 @@ private fun UploadForm(
             onSelect = { selected ->
                 onModeChange(if (selected == linkSourceLabel) SOURCE_LINK else SOURCE_FILE)
             },
-            enabled = !isSaving,
+            enabled = !isSaving && !readingFile,
         )
         Spacer(Modifier.height(dimen(R.dimen.space_16)))
 
         FileDropzone(
             file = pickedFile,
-            enabled = !isSaving,
+            enabled = !isSaving && !readingFile,
             onPick = onPickFile,
         )
         Spacer(Modifier.height(dimen(R.dimen.space_4)))
@@ -695,7 +658,7 @@ private fun UploadForm(
             } else {
                 stringResource(R.string.lec_material_form_save_file)
             },
-            enabled = !isSaving,
+            enabled = !isSaving && !readingFile,
             loading = isSaving,
             onClick = onSubmit,
         )
@@ -704,7 +667,7 @@ private fun UploadForm(
 
 @Composable
 private fun FileDropzone(
-    file: PickedFile?,
+    file: UploadPayload?,
     enabled: Boolean,
     onPick: () -> Unit,
 ) {
@@ -740,6 +703,7 @@ private fun FileDropzone(
             Spacer(Modifier.height(dimen(R.dimen.space_10)))
             TextLink(
                 text = stringResource(R.string.lec_material_file_change),
+                enabled = enabled,
                 onClick = onPick,
                 color = EduTheme.colors.lavender,
             )
@@ -795,7 +759,7 @@ private fun materialMeta(material: Material): String {
 }
 
 @Composable
-private fun fileMeta(file: PickedFile): String {
+private fun fileMeta(file: UploadPayload): String {
     val join = stringResource(R.string.lec_material_meta_join)
     val parts = mutableListOf<String>()
     val kind = mimeLabel(file.mime)
@@ -806,26 +770,6 @@ private fun fileMeta(file: PickedFile): String {
         kind != null -> parts += kind
         extension.isNotBlank() -> parts += extension
     }
-    formatBytes(file.bytes.size.toLong())?.let { parts += it }
+    formatBytes(file.sizeBytes)?.let { parts += it }
     return parts.joinToString(join)
-}
-
-private fun queryFileName(context: Context, uri: Uri, defaultName: String): String {
-    var name = defaultName
-    context.contentResolver.query(
-        uri,
-        arrayOf(OpenableColumns.DISPLAY_NAME),
-        null,
-        null,
-        null,
-    )?.use { cursor ->
-        if (cursor.moveToFirst()) {
-            val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (index >= 0) {
-                val value = cursor.getString(index)
-                if (!value.isNullOrBlank()) name = value
-            }
-        }
-    }
-    return name
 }

@@ -25,9 +25,9 @@ android {
         applicationId = "com.mamay.eduvark"
         minSdk = 24
         targetSdk = 37
-        // versionCode = major * 10000 + minor * 100 + patch; v1.0.0 = 10000.
-        versionCode = 10000
-        versionName = "1.0.0"
+        // versionCode = major * 10000 + minor * 100 + patch
+        versionCode = 10100
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -45,6 +45,8 @@ android {
 
     buildTypes {
         debug {
+            // Keep test sessions and storage separate from the installed production app.
+            applicationIdSuffix = ".debug"
             // Deployed backend so debug builds also work on physical devices.
             buildConfigField("String", "API_BASE_URL", "\"https://eduvark-backend.fly.dev/api/v1/\"")
         }
@@ -109,7 +111,6 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp)
-    implementation(libs.okhttp.logging)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

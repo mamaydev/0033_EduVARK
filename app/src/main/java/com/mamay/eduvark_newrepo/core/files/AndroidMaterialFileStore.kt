@@ -16,8 +16,10 @@ import kotlinx.coroutines.withContext
 
 @Singleton
 class AndroidMaterialFileStore @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
 ) : MaterialFileStore {
+    // Only directory changes are serialized. Network transfers run independently.
+    private val activeDownloads = mutableSetOf<File>()
 
     override suspend fun saveTempFile(
         materialId: String,
@@ -26,14 +28,15 @@ class AndroidMaterialFileStore @Inject constructor(
         writeContent: suspend (OutputStream) -> Unit,
     ): String = withContext(Dispatchers.IO) {
         val root = File(context.cacheDir, CACHE_DIRECTORY)
-        root.mkdirs()
-        pruneOldEntries(root)
 
         // Direktori unik per unduhan: dua materi dengan judul sama tidak berbagi URI,
         // dan unduhan baru tidak menimpa berkas yang mungkin masih dibuka viewer.
         val downloadDirectory = File(root, materialId + "-" + UUID.randomUUID())
-        downloadDirectory.mkdirs()
         val file = File(downloadDirectory, safeFileName(fileName))
+        synchronized(activeDownloads) {
+            if (!downloadDirectory.mkdirs()) throw IOException("Direktori materi tidak tersedia")
+            activeDownloads.add(downloadDirectory)
+        }
         try {
             FileOutputStream(file).use { output ->
                 writeContent(output)
@@ -42,32 +45,38 @@ class AndroidMaterialFileStore @Inject constructor(
             if (file.length() <= 0L) {
                 throw IOException("Isi materi kosong")
             }
-            FileProvider.getUriForFile(
+            val uri = FileProvider.getUriForFile(
                 context,
                 context.packageName + FILE_PROVIDER_SUFFIX,
                 file,
             ).toString()
+            synchronized(activeDownloads) {
+                downloadDirectory.setLastModified(System.currentTimeMillis())
+                pruneOldEntries(root)
+                activeDownloads.remove(downloadDirectory)
+            }
+            uri
         } catch (error: Throwable) {
             // Unduhan gagal/dibatalkan: jangan tinggalkan berkas parsial.
             runCatching { file.delete() }
             runCatching { downloadDirectory.delete() }
+            synchronized(activeDownloads) { activeDownloads.remove(downloadDirectory) }
             throw error
         }
     }
 
     /**
-     * Batasi cache dengan mempertimbangkan viewer yang mungkin masih memakai berkas:
-     * hanya entri yang lebih tua dari [MAX_AGE_MILLIS] atau di luar [MAX_ENTRIES]
-     * terbaru yang dibuang, sehingga unduhan yang baru dibuka tetap aman.
+     * Reserve one slot for the completed download. Never remove a partial file
+     * while another coroutine is writing it, even if its directory is old.
      */
     private fun pruneOldEntries(root: File) {
-        val entries = root.listFiles()?.filter { it.isDirectory } ?: return
+        val entries = root.listFiles()?.filter { it.isDirectory && it !in activeDownloads } ?: return
         val now = System.currentTimeMillis()
         entries
             .sortedByDescending { it.lastModified() }
             .forEachIndexed { index, directory ->
                 val tooOld = now - directory.lastModified() > MAX_AGE_MILLIS
-                if (tooOld || index >= MAX_ENTRIES) {
+                if (tooOld || index >= MAX_ENTRIES - 1) {
                     directory.deleteRecursively()
                 }
             }

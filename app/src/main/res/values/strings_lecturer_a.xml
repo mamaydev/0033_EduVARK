@@ -5,16 +5,15 @@
     <string name="lec_topic_screen_title_delete">Hapus topik</string>
     <string name="lec_topic_screen_title_editor">Detail topik</string>
     <string name="lec_topic_screen_title_list">Topik pembelajaran</string>
-    <string name="lec_topic_eyebrow_class">Matakuliah IBD</string>
-    <string name="lec_topic_headline">Susun perjalanan\nbelajar kelas.</string>
-    <string name="lec_topic_count_summary">%1$d terbit · %2$d draf</string>
+    <plurals name="lec_topic_count_summary">
+        <item quantity="other">%1$d terbit · %2$d draf</item>
+    </plurals>
     <string name="lec_topic_create">+ Buat topik</string>
     <string name="lec_topic_search_label">Cari topik</string>
     <string name="lec_topic_search_placeholder">Cari judul topik…</string>
     <string name="lec_topic_empty">Belum ada topik. Buat topik pertama untuk kelas ini.</string>
     <string name="lec_topic_empty_search">Tidak ada topik yang cocok dengan \"%1$s\".</string>
     <string name="lec_topic_order_hint">Gunakan kontrol urutan untuk mengatur daftar yang akan dilihat mahasiswa.</string>
-    <string name="lec_topic_card_order">Urutan %1$s</string>
     <string name="lec_topic_menu_content_desc">Aksi topik</string>
     <string name="lec_topic_menu_case">Atur studi kasus</string>
     <string name="lec_topic_menu_analytics">Analitik topik</string>
@@ -37,7 +36,6 @@
     <string name="lec_topic_editor_title_placeholder">Contoh: Normalisasi basis data</string>
     <string name="lec_topic_editor_desc_label">Deskripsi</string>
     <string name="lec_topic_editor_desc_placeholder">Ringkas tujuan topik untuk mahasiswa</string>
-    <string name="lec_topic_editor_desc_locked">Judul dan deskripsi topik hanya dapat diatur saat topik dibuat.</string>
     <string name="lec_topic_editor_order_label">Urutan topik</string>
     <string name="lec_topic_editor_order_auto">otomatis</string>
     <string name="lec_topic_editor_order_auto_helper">Topik baru masuk di urutan terakhir.</string>
@@ -72,6 +70,7 @@
     <string name="lec_material_topic_missing_title">Topik tidak ditemukan</string>
     <string name="lec_material_topic_missing_body">Materi tidak dapat dimuat karena topik tidak tersedia.</string>
     <string name="lec_material_retry">Muat ulang</string>
+    <string name="lec_material_saved_refresh_failed">Perubahan sudah tersimpan, tetapi daftar materi gagal dimuat ulang.</string>
     <string name="lec_material_error_title">Judul materi wajib diisi.</string>
     <string name="lec_material_error_link">Tautan materi wajib diisi.</string>
     <string name="lec_material_error_file">Pilih file materi terlebih dahulu.</string>
@@ -104,7 +103,9 @@
     <string name="lec_material_notice">Mahasiswa hanya melihat kategori yang dipilih pada sesi aktif.</string>
     <string name="lec_material_none_case">Belum ada studi kasus</string>
     <string name="lec_material_none">Belum ada materi</string>
-    <string name="lec_material_meta_count">%1$d materi • %2$s</string>
+    <plurals name="lec_material_meta_count">
+        <item quantity="other">%1$d materi • %2$s</item>
+    </plurals>
     <string name="lec_material_meta_separator">", "</string>
     <string name="lec_material_meta_join">" • "</string>
     <string name="lec_material_file_meta_kind_ext">%1$s %2$s</string>
@@ -156,13 +157,17 @@
     <string name="lec_case_chip">KINESTHETIC • STUDI KASUS</string>
     <string name="lec_case_headline">Rancang studi kasus</string>
     <string name="lec_case_topic">Topik: %1$s</string>
-    <string name="lec_case_empty_body">Topik ini belum punya studi kasus. Simpan rancangan pertama.</string>
+    <string name="lec_case_empty_body">Topik ini belum memiliki studi kasus. Isi instruksi dan tentukan tenggat untuk membuatnya.</string>
     <string name="lec_case_body">Atur penjelasan teori, instruksi, dan tenggat pengumpulan.</string>
     <string name="lec_case_no_material_notice">Belum ada materi Kinesthetic. Unggah PDF pendukung agar mahasiswa bisa membacanya sebelum menjawab.</string>
-    <string name="lec_case_material_ready_notice">%1$d materi Kinesthetic siap dibaca mahasiswa.</string>
+    <plurals name="lec_case_material_ready_notice">
+        <item quantity="other">%1$d materi Kinesthetic siap dibaca mahasiswa.</item>
+    </plurals>
     <string name="lec_case_link_materials">Kelola materi Kinesthetic</string>
     <string name="lec_case_link_submissions">Lihat pengumpulan</string>
-    <string name="lec_case_submission_count">"  •  %1$d kiriman"</string>
+    <plurals name="lec_case_submission_count">
+        <item quantity="other">"  •  %1$d kiriman"</item>
+    </plurals>
     <string name="lec_case_theory_label">Penjelasan teori</string>
     <string name="lec_case_theory_placeholder">Ringkas teori yang mendasari studi kasus</string>
     <string name="lec_case_instructions_label">Instruksi studi kasus</string>
@@ -171,7 +176,7 @@
     <string name="lec_case_time_label">Waktu deadline</string>
     <string name="lec_case_timezone_label">Zona waktu tampilan</string>
     <string name="lec_case_timezone_value">UTC+07:00</string>
-    <string name="lec_case_timezone_helper">Contoh rancangan; zona waktu final diperiksa.</string>
+    <string name="lec_case_timezone_helper">Tenggat ditampilkan dalam WIB dan disimpan dalam UTC.</string>
     <string name="lec_case_saved_deadline">Tenggat tersimpan: %1$s</string>
     <string name="lec_case_locked_notice">Tenggat terkunci karena sudah ada pengumpulan. Instruksi masih dapat diubah.</string>
     <string name="lec_case_rules_notice">Jawaban teks 1–10.000 karakter, satu kali kirim, tanpa draft. Validasi tenggat memakai waktu server.</string>
@@ -191,7 +196,9 @@
     <string name="lec_hub_empty_action">Muat ulang</string>
     <string name="lec_hub_order">Topik %1$s  /  %2$s</string>
     <string name="lec_hub_status_create_case">Buat studi kasus</string>
-    <string name="lec_hub_status_submissions">%1$d pengumpulan</string>
+    <plurals name="lec_hub_status_submissions">
+        <item quantity="other">%1$d pengumpulan</item>
+    </plurals>
     <string name="lec_hub_status_no_submissions">Belum ada pengumpulan</string>
     <string name="lec_hub_status_case_loading">Memuat kasus…</string>
     <string name="lec_hub_status_case_error">Gagal memuat kasus</string>

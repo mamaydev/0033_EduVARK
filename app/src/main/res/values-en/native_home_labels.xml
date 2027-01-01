@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="native_home_topic_count">
+        <item quantity="one">%1$d topic</item>
+        <item quantity="other">%1$d topics</item>
+    </plurals>
+    <string name="native_home_topic_formats">%1$d of 4 categories</string>
+    <string name="native_home_lecturer">Lecturer</string>
+    <string name="native_home_accounts">EduVARK users</string>
+    <string name="native_home_account_roles">Users by role</string>
+</resources>

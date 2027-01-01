@@ -7,9 +7,9 @@ import com.mamay.eduvark_newrepo.core.text.P5TextRules
 import com.mamay.eduvark_newrepo.domain.error.AppFailure
 import com.mamay.eduvark_newrepo.domain.model.CaseStudy
 import com.mamay.eduvark_newrepo.domain.model.Material
-import com.mamay.eduvark_newrepo.domain.model.MaterialKind
 import com.mamay.eduvark_newrepo.domain.model.MaterialOpenEvent
 import com.mamay.eduvark_newrepo.domain.model.MaterialOpenFailure
+import com.mamay.eduvark_newrepo.domain.model.SubmissionStatus
 import com.mamay.eduvark_newrepo.domain.repository.MaterialFileStore
 import com.mamay.eduvark_newrepo.domain.usecase.DownloadMaterialContentUseCase
 import com.mamay.eduvark_newrepo.domain.usecase.GetMaterialLinkTargetUseCase
@@ -17,10 +17,15 @@ import com.mamay.eduvark_newrepo.domain.usecase.GetMaterialsUseCase
 import com.mamay.eduvark_newrepo.domain.usecase.GetStudentCaseUseCase
 import com.mamay.eduvark_newrepo.domain.usecase.GetTopicUseCase
 import com.mamay.eduvark_newrepo.domain.usecase.SubmitCaseUseCase
+import com.mamay.eduvark_newrepo.view.student.materials.deniesTopicAccess
+import com.mamay.eduvark_newrepo.view.student.materials.prepareMaterialOpen
+import com.mamay.eduvark_newrepo.view.student.materials.toMaterialOpenFailure
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,6 +74,8 @@ class StudentCaseViewModel @Inject constructor(
     private val _state = MutableStateFlow(StudentCaseUiState())
     val state: StateFlow<StudentCaseUiState> = _state.asStateFlow()
     private var loadJob: Job? = null
+    private var openJob: Job? = null
+    private var submissionJob: Job? = null
 
     init {
         load()
@@ -79,8 +86,9 @@ class StudentCaseViewModel @Inject constructor(
             _state.value = StudentCaseUiState(isLoading = false, error = "Topik tidak valid.")
             return
         }
-        if (loadJob?.isActive == true || _state.value.isLoadingMaterials) return
-        _state.update { it.copy(isLoading = true, caseStudy = null, error = null, submitError = null) }
+        if (loadJob?.isActive == true || _state.value.isSubmitting || _state.value.sessionExpired) return
+        openJob?.cancel()
+        _state.value = StudentCaseUiState()
         loadJob = viewModelScope.launch {
             val caseStudy = try {
                 getStudentCaseUseCase(topicId)
@@ -88,9 +96,11 @@ class StudentCaseViewModel @Inject constructor(
                 throw cancel
             } catch (error: AppFailure.Api) {
                 if (error.statusCode != 404 || error.code != "CASE_NOT_FOUND") {
-                    _state.update {
-                        it.copy(error = error.message, sessionExpired = error.statusCode == 401)
+                    if (error.accessDeniedOrNotFound) {
+                        revokeAccess(error)
+                        return@launch
                     }
+                    _state.update { it.copy(error = error.message) }
                 }
                 null
             } catch (error: AppFailure) {
@@ -101,57 +111,80 @@ class StudentCaseViewModel @Inject constructor(
                 null
             }
 
-            if (_state.value.sessionExpired) {
-                _state.update { it.copy(isLoading = false, materials = emptyList()) }
-                return@launch
-            }
             val topic = try {
                 getTopicUseCase(topicId)
             } catch (cancel: CancellationException) {
                 throw cancel
+            } catch (error: AppFailure.Api) {
+                // A prefetched case cannot override a newer access decision for its topic.
+                if (error.accessDeniedOrNotFound) {
+                    revokeAccess(error)
+                    return@launch
+                }
+                null
             } catch (error: Exception) {
                 null
             }
-            // Materi memiliki endpoint dan otorisasinya sendiri, termasuk jika studi kasus belum dibuat.
-            fetchMaterials()
+            // Do not reapply the case after loading materials: a submission may already be final.
             _state.update {
                 it.copy(
-                    isLoading = false,
-                    caseStudy = if (it.sessionExpired) null else caseStudy,
+                    isLoading = topic == null || caseStudy == null,
+                    isLoadingMaterials = true,
+                    caseStudy = caseStudy,
                     topicTitle = topic?.title,
                     topicOrder = topic?.sortOrder,
                 )
             }
+            // Materi memiliki endpoint dan otorisasinya sendiri, termasuk jika studi kasus belum dibuat.
+            fetchMaterials()
         }
+    }
+
+    private fun revokeAccess(error: AppFailure.Api) {
+        loadJob?.cancel()
+        openJob?.cancel()
+        submissionJob?.cancel()
+        getStudentCaseUseCase.invalidate(topicId)
+        _state.value = StudentCaseUiState(
+            isLoading = false,
+            error = error.message,
+            materialsFailed = true,
+            sessionExpired = error.statusCode == 401,
+        )
     }
 
     /** Coba lagi memuat materi pendukung tanpa menyembunyikan studi kasus. */
     fun reloadMaterials() {
         val current = _state.value
-        if (current.isLoading || current.isLoadingMaterials || topicId.isBlank()) return
+        if (current.isLoading || current.isLoadingMaterials || current.sessionExpired || topicId.isBlank()) return
         _state.update { it.copy(isLoadingMaterials = true) }
-        viewModelScope.launch { fetchMaterials() }
+        loadJob = viewModelScope.launch { fetchMaterials() }
     }
 
     private suspend fun fetchMaterials() {
         try {
             val materials = getMaterialsUseCase(topicId)
+            currentCoroutineContext().ensureActive()
             _state.update { it.copy(materials = materials, materialsFailed = false) }
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (error: AppFailure.Api) {
+            currentCoroutineContext().ensureActive()
+            if (error.statusCode == 401 || error.statusCode == 403 || error.code == "TOPIC_NOT_FOUND") {
+                revokeAccess(error)
+                return
+            }
             _state.update {
                 it.copy(
                     materials = emptyList(),
                     materialsFailed = error.statusCode != 404 || error.code != "MATERIAL_NOT_AVAILABLE",
-                    sessionExpired = it.sessionExpired || error.statusCode == 401,
                 )
             }
         } catch (error: Exception) {
+            currentCoroutineContext().ensureActive()
             _state.update { it.copy(materials = emptyList(), materialsFailed = true) }
-        } finally {
-            _state.update { it.copy(isLoadingMaterials = false) }
         }
+        _state.update { it.copy(isLoading = false, isLoadingMaterials = false) }
     }
 
     /**
@@ -160,78 +193,35 @@ class StudentCaseViewModel @Inject constructor(
      * sementara; LINK memakai tujuan yang baru diperiksa izinnya.
      */
     fun openMaterial(material: Material) {
-        if (_state.value.openingMaterialId != null) return
-        viewModelScope.launch {
-            _state.update {
-                it.copy(openingMaterialId = material.id, openFailure = null)
-            }
+        val current = _state.value
+        if (current.isLoading || current.sessionExpired || current.openingMaterialId != null ||
+            material !in current.materials
+        ) return
+        _state.update { it.copy(openingMaterialId = material.id, openFailure = null) }
+        openJob = viewModelScope.launch {
             try {
-                when (material.kind) {
-                    MaterialKind.FILE -> {
-                        val mime = material.mime ?: DEFAULT_MIME
-                        val contentUri = materialFileStore.saveTempFile(
-                            materialId = material.id,
-                            fileName = tempFileName(material, mime),
-                            mime = mime,
-                        ) { output ->
-                            downloadMaterialContentUseCase(material.id, output)
-                        }
-                        _state.update {
-                            it.copy(
-                                openingMaterialId = null,
-                                openEvent = MaterialOpenEvent.OpenFile(contentUri, mime),
-                            )
-                        }
-                    }
-
-                    MaterialKind.LINK -> {
-                        val url = getMaterialLinkTargetUseCase(material.id)
-                        _state.update {
-                            if (url.startsWith("https://", ignoreCase = true)) {
-                                it.copy(
-                                    openingMaterialId = null,
-                                    openEvent = MaterialOpenEvent.OpenExternal(url),
-                                )
-                            } else {
-                                it.copy(
-                                    openingMaterialId = null,
-                                    openFailure = MaterialOpenFailure.FORBIDDEN,
-                                )
-                            }
-                        }
-                    }
+                val event = prepareMaterialOpen(
+                    material, materialFileStore, downloadMaterialContentUseCase, getMaterialLinkTargetUseCase,
+                )
+                currentCoroutineContext().ensureActive()
+                _state.update {
+                    it.copy(
+                        openingMaterialId = null,
+                        openEvent = event,
+                        openFailure = if (event == null) MaterialOpenFailure.FORBIDDEN else null,
+                    )
                 }
             } catch (cancel: CancellationException) {
+                currentCoroutineContext().ensureActive()
                 _state.update { it.copy(openingMaterialId = null) }
                 throw cancel
-            } catch (error: AppFailure.Api) {
-                _state.update {
-                    it.copy(
-                        openingMaterialId = null,
-                        sessionExpired = error.statusCode == 401 || it.sessionExpired,
-                        openFailure = if (error.statusCode == 401) {
-                            null
-                        } else if (error.statusCode == 403 || error.statusCode == 404) {
-                            MaterialOpenFailure.FORBIDDEN
-                        } else {
-                            MaterialOpenFailure.GENERIC
-                        },
-                    )
-                }
-            } catch (error: AppFailure.Network) {
-                _state.update {
-                    it.copy(
-                        openingMaterialId = null,
-                        openFailure = MaterialOpenFailure.NETWORK,
-                    )
-                }
             } catch (error: Exception) {
-                _state.update {
-                    it.copy(
-                        openingMaterialId = null,
-                        openFailure = MaterialOpenFailure.GENERIC,
-                    )
+                currentCoroutineContext().ensureActive()
+                if (error is AppFailure.Api && error.deniesTopicAccess) {
+                    revokeAccess(error)
+                    return@launch
                 }
+                _state.update { it.copy(openingMaterialId = null, openFailure = error.toMaterialOpenFailure()) }
             }
         }
     }
@@ -249,6 +239,10 @@ class StudentCaseViewModel @Inject constructor(
     }
 
     fun submit(answerText: String) {
+        val current = _state.value
+        if (current.isLoading || current.isSubmitting || current.sessionExpired ||
+            current.caseStudy?.status != SubmissionStatus.BELUM_MENGUMPULKAN
+        ) return
         // C1-04: pembersihan & satuan code point sama dengan backend & PostgreSQL.
         val trimmed = P5TextRules.normalizeAnswerText(answerText)
         if (!P5TextRules.isAnswerLengthValid(trimmed)) {
@@ -257,59 +251,39 @@ class StudentCaseViewModel @Inject constructor(
             }
             return
         }
-        if (_state.value.isSubmitting) return
-
-        viewModelScope.launch {
-            _state.update { it.copy(isSubmitting = true, submitError = null) }
+        _state.update { it.copy(isSubmitting = true, submitError = null) }
+        submissionJob = viewModelScope.launch {
             try {
                 val result = submitCaseUseCase(topicId, trimmed)
-                val current = _state.value.caseStudy
+                currentCoroutineContext().ensureActive()
                 _state.update {
                     it.copy(
                         isSubmitting = false,
-                        caseStudy = current?.copy(
+                        caseStudy = it.caseStudy?.copy(
                             status = result.status,
                             submittedAt = result.submittedAt,
                         ),
                     )
                 }
-            } catch (error: AppFailure) {
-                _state.update {
-                    it.copy(isSubmitting = false, submitError = error.message)
-                }
+            } catch (cancel: CancellationException) {
+                currentCoroutineContext().ensureActive()
+                _state.update { it.copy(isSubmitting = false) }
+                throw cancel
             } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
+                if (error is AppFailure.Api && error.accessDeniedOrNotFound) {
+                    if (error.code == "CASE_NOT_FOUND" && error.statusCode == 404) {
+                        getStudentCaseUseCase.invalidate(topicId)
+                        _state.update { it.copy(isSubmitting = false, caseStudy = null) }
+                    } else {
+                        revokeAccess(error)
+                    }
+                    return@launch
+                }
                 _state.update {
-                    it.copy(isSubmitting = false, submitError = "Gagal mengirim jawaban.")
+                    it.copy(isSubmitting = false, submitError = (error as? AppFailure)?.message ?: "Gagal mengirim jawaban.")
                 }
             }
         }
-    }
-
-    private fun tempFileName(material: Material, mime: String): String {
-        val base = material.title
-            .trim()
-            .take(MAX_FILE_NAME_BASE)
-            .ifBlank { "materi" }
-            .trimEnd('.')
-        return base + "." + extensionFor(mime)
-    }
-
-    private fun extensionFor(mime: String): String = when (mime) {
-        "application/pdf" -> "pdf"
-        "image/png" -> "png"
-        "image/jpeg" -> "jpg"
-        "image/gif" -> "gif"
-        "audio/mpeg" -> "mp3"
-        "audio/mp4" -> "m4a"
-        "audio/wav" -> "wav"
-        "audio/ogg" -> "ogg"
-        "video/mp4" -> "mp4"
-        "video/webm" -> "webm"
-        else -> "bin"
-    }
-
-    private companion object {
-        const val DEFAULT_MIME = "application/octet-stream"
-        const val MAX_FILE_NAME_BASE = 60
     }
 }

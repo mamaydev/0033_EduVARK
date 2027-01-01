@@ -1,5 +1,9 @@
 package com.mamay.eduvark_newrepo.view.lecturer.hub
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewModelScope
 import com.mamay.eduvark_newrepo.core.session.SessionDataCache
 import com.mamay.eduvark_newrepo.domain.error.AppFailure
 import com.mamay.eduvark_newrepo.domain.model.CaseStudy
@@ -16,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -27,6 +32,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -251,6 +257,183 @@ class LecturerHubViewModelTest {
                     !it.caseLoading && it.caseId != null
                 },
             )
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun gradingBoundsScheduledWorkAsTheClassGrows() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val scheduled = listOf(20, 100, 500).map { size ->
+                val gate = CompletableDeferred<Unit>()
+                val cases = FakeCaseRepository { id ->
+                    gate.await()
+                    caseFor(id, submissionCount = 0)
+                }
+                val model = viewModel(FakeTopicRepository { manyTopics(size) }, cases)
+                model.start(LecturerHubMode.GRADING)
+                runCurrent()
+
+                // Count waiting coroutines too. Limiting just the HTTP calls still
+                // schedules one task per topic when hundreds of rows are pending.
+                val jobs = model.viewModelScope.coroutineContext.job.children.count()
+                assertEquals(3, cases.active)
+                gate.complete(Unit)
+                runCurrent()
+
+                assertEquals(size, cases.requestedTopicIds.size)
+                assertEquals(size, cases.requestedTopicIds.toSet().size)
+                assertTrue(model.state.value.topics.all { it.caseId == "case-${it.topic.id}" })
+                assertEquals(0, model.viewModelScope.coroutineContext.job.children.count())
+                jobs
+            }
+            assertEquals(listOf(3, 3, 3), scheduled)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun queuedTapsShareOneResultAndUpdateTheCardWithoutReplacingTheList() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val firstSlot = CompletableDeferred<Unit>()
+            val gate = CompletableDeferred<Unit>()
+            val cases = FakeCaseRepository { id ->
+                when (id) {
+                    "topic-1" -> firstSlot.await()
+                    "topic-8" -> Unit
+                    else -> gate.await()
+                }
+                caseFor(id, submissionCount = 9)
+            }
+            val model = viewModel(FakeTopicRepository { manyTopics(8) }, cases)
+            model.start(LecturerHubMode.GRADING)
+            runCurrent()
+            val rows = model.state.value.topics
+            val first = async { model.resolveGradingTarget("topic-8") }
+            val second = async { model.resolveGradingTarget("topic-8") }
+            runCurrent()
+            assertFalse(first.isCompleted)
+            assertFalse(second.isCompleted)
+            assertEquals(3, cases.active)
+            firstSlot.complete(Unit)
+            runCurrent()
+            val completedBeforeBackgroundWork = first.isCompleted && second.isCompleted
+            gate.complete(Unit)
+            runCurrent()
+
+            assertTrue(completedBeforeBackgroundWork)
+            assertEquals(GradingNavigation.OpenSubmissions("case-topic-8"), first.await())
+            assertEquals(first.await(), second.await())
+            assertEquals(1, cases.requestedTopicIds.count { it == "topic-8" })
+            assertSame(rows, model.state.value.topics)
+            assertEquals(9, rows.last().submissionCount)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun cancelledIndividualLookupsDoNotStrandTheRemainingQueueOrTap() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val gate = CompletableDeferred<Unit>()
+            val cases = FakeCaseRepository { id ->
+                if (id in setOf("topic-1", "topic-2", "topic-3")) gate.await()
+                caseFor(id, submissionCount = 1)
+            }
+            val model = viewModel(FakeTopicRepository { manyTopics(4) }, cases)
+            model.start(LecturerHubMode.GRADING)
+            runCurrent()
+            val tap = async { model.resolveGradingTarget("topic-1") }
+            runCurrent()
+            gate.cancel()
+            runCurrent()
+            try {
+                assertTrue(tap.isCancelled)
+                assertTrue(model.state.value.topics.take(3).all { it.caseError != null })
+                assertEquals("case-topic-4", model.state.value.topics.last().caseId)
+            } finally {
+                tap.cancel()
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun leavingTheSessionCancelsQueuedTapsAndDropsResolvedDestinations() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        try {
+            val gate = CompletableDeferred<Unit>()
+            val cases = FakeCaseRepository { id ->
+                if (id != "topic-1") gate.await()
+                caseFor(id, submissionCount = 1)
+            }
+            val model = viewModel(FakeTopicRepository { manyTopics(8) }, cases)
+            ViewModelProvider(
+                store,
+                object : ViewModelProvider.Factory {
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                        requireNotNull(modelClass.cast(model))
+                },
+            ).get(LecturerHubViewModel::class.java)
+            model.start(LecturerHubMode.GRADING)
+            runCurrent()
+            assertEquals(
+                GradingNavigation.OpenSubmissions("case-topic-1"),
+                model.resolveGradingTarget("topic-1"),
+            )
+            val tap = async { model.resolveGradingTarget("topic-8") }
+            runCurrent()
+            store.clear()
+            gate.complete(Unit)
+            runCurrent()
+            try {
+                assertTrue(tap.isCancelled)
+                assertEquals(0, cases.active)
+                assertFalse("topic-8" in cases.requestedTopicIds)
+                assertEquals(GradingNavigation.Unavailable, model.resolveGradingTarget("topic-1"))
+            } finally {
+                tap.cancel()
+            }
+        } finally {
+            store.clear()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun failedRefreshDoesNotLeavePreviouslyPendingCardsLoadingForever() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            var offline = false
+            val gate = CompletableDeferred<Unit>()
+            val topics = FakeTopicRepository {
+                if (offline) throw AppFailure.Network
+                manyTopics(6)
+            }
+            val cases = FakeCaseRepository { id ->
+                gate.await()
+                caseFor(id, submissionCount = 2)
+            }
+            val model = viewModel(topics, cases)
+            model.start(LecturerHubMode.GRADING)
+            runCurrent()
+            offline = true
+            model.refresh()
+            runCurrent()
+            assertEquals(AppFailure.Network.message, model.state.value.refreshError)
+            gate.complete(Unit)
+            runCurrent()
+
+            assertEquals(6, model.state.value.topics.size)
+            assertTrue(model.state.value.topics.none { it.caseLoading })
+            assertTrue(model.state.value.topics.all { it.caseId != null || it.caseError != null })
         } finally {
             Dispatchers.resetMain()
         }

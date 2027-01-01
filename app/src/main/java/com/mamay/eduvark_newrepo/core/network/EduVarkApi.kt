@@ -15,6 +15,7 @@ import com.mamay.eduvark_newrepo.data.remote.dto.EnrollmentResponse
 import com.mamay.eduvark_newrepo.data.remote.dto.EnrollmentStatusRequest
 import com.mamay.eduvark_newrepo.data.remote.dto.FeedbackResponse
 import com.mamay.eduvark_newrepo.data.remote.dto.HealthResponse
+import com.mamay.eduvark_newrepo.data.remote.dto.LecturerCaseResponse
 import com.mamay.eduvark_newrepo.data.remote.dto.LinkMaterialRequest
 import com.mamay.eduvark_newrepo.data.remote.dto.LoginRequest
 import com.mamay.eduvark_newrepo.data.remote.dto.LoginResponse
@@ -121,7 +122,7 @@ interface EduVarkApi {
     ): SubmissionResponse
 
     @GET("lecturer/topics/{id}/case")
-    suspend fun getLecturerCase(@Path("id") topicId: String): CaseResponse
+    suspend fun getLecturerCase(@Path("id") topicId: String): LecturerCaseResponse
 
     @PUT("lecturer/topics/{id}/case")
     suspend fun upsertCase(

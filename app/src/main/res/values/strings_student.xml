@@ -20,14 +20,22 @@
     <string name="st_material_topic_bar">Topik %1$s • %2$s</string>
     <string name="st_material_topic_default">Topik</string>
 
-    <!-- Video player -->
+    <!-- Primary material card -->
+    <string name="st_material_image_eyebrow">GAMBAR</string>
+    <string name="st_material_image_view">Lihat gambar</string>
+    <string name="st_material_pdf_eyebrow">DOKUMEN PDF</string>
+    <string name="st_material_document_open">Buka dokumen</string>
+    <string name="st_material_link_eyebrow">TAUTAN EKSTERNAL</string>
+    <string name="st_material_link_open">Buka tautan</string>
+    <string name="st_material_file_eyebrow">BERKAS</string>
+    <string name="st_material_file_open">Buka berkas</string>
     <string name="st_material_video_eyebrow">VIDEO PEMBELAJARAN</string>
     <string name="st_material_video_play">Putar video</string>
     <string name="st_material_video_meta_default">Video</string>
 
     <!-- Audio player -->
+    <string name="st_material_audio_eyebrow">AUDIO PEMBELAJARAN</string>
     <string name="st_material_audio_play">Putar audio</string>
-    <string name="st_material_audio_meta_default">Audio</string>
 
     <!-- Read/write module -->
     <string name="st_material_read_eyebrow">Modul • %1$s</string>
@@ -44,7 +52,7 @@
 
     <!-- Saved feedback state -->
     <string name="st_material_saved_eyebrow">Feedback tersimpan</string>
-    <string name="st_material_saved_title">Pemahamannmu\nsudah dicatat.</string>
+    <string name="st_material_saved_title">Pemahamanmu\nsudah dicatat.</string>
     <string name="st_material_saved_body">Kamu bisa memperbarui feedback untuk topik dan format yang sama.</string>
     <string name="st_material_saved_meta">%1$s • Feedback terbaru</string>
     <string name="st_material_saved_notice">Nilai terbaru menggantikan feedback sebelumnya pada topik dan kategori ini. Feedback kategori lain tetap tersimpan.</string>
@@ -64,6 +72,7 @@
     <string name="st_material_section_audio">Tentang rekaman ini</string>
     <string name="st_material_section_read">Isi modul</string>
     <string name="st_material_section_default">Tentang materi ini</string>
+    <string name="st_material_other">Materi lainnya</string>
 
     <!-- Case study screen titles -->
     <string name="st_case_title_status">Status pengumpulan</string>
@@ -94,7 +103,9 @@
     <string name="st_case_confirm_eyebrow">Konfirmasi pengiriman</string>
     <string name="st_case_confirm_title">Sudah yakin dengan\njawabanmu?</string>
     <string name="st_case_confirm_body">Baca kembali sebelum mengirim.</string>
-    <string name="st_case_confirm_ready">Siap dikirim • %1$d karakter</string>
+    <plurals name="st_case_confirm_ready">
+        <item quantity="other">Siap dikirim • %1$d karakter</item>
+    </plurals>
     <string name="st_case_confirm_final_title">Pengiriman bersifat final</string>
     <string name="st_case_confirm_bullet_1">Hanya satu jawaban per studi kasus.</string>
     <string name="st_case_confirm_bullet_2">Jawaban tidak dapat diubah atau dikirim ulang.</string>
@@ -110,7 +121,9 @@
     <string name="st_case_waiting_body">Dosen akan menilai jawaban finalmu.</string>
     <string name="st_case_waiting_status">Menunggu penilaian</string>
     <string name="st_case_waiting_submitted">Dikirim pada</string>
-    <string name="st_case_waiting_answer_meta">Jawaban final • %1$d karakter</string>
+    <plurals name="st_case_waiting_answer_meta">
+        <item quantity="other">Jawaban final • %1$d karakter</item>
+    </plurals>
     <string name="st_case_waiting_view">Lihat jawaban terkirim</string>
     <string name="st_case_waiting_notice">Jawaban terkunci. Tidak ada opsi revisi atau pengiriman ulang sebelum maupun sesudah dinilai.</string>
     <string name="st_case_back_home">Kembali ke beranda</string>

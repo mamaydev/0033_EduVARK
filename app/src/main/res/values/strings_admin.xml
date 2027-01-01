@@ -2,7 +2,9 @@
 <resources>
     <!-- Admin — account list (mockup 33) -->
     <string name="admin_users_title">Manajemen akun</string>
-    <string name="admin_users_registered_count">%1$d akun terdaftar</string>
+    <plurals name="admin_users_registered_count">
+        <item quantity="other">%1$d akun terdaftar</item>
+    </plurals>
     <string name="admin_users_headline">Kelola akses pengguna.</string>
     <string name="admin_users_subtitle">Mahasiswa, dosen, dan admin</string>
     <string name="admin_users_search_label">Cari akun</string>
@@ -30,9 +32,6 @@
     <string name="admin_create_duplicate_body">Akun baru belum disimpan.</string>
     <string name="admin_full_name">Nama lengkap</string>
     <string name="admin_login_id_label">Identitas login unik</string>
-    <string name="admin_login_id_placeholder">NIM / NIP / NIDN</string>
-    <string name="admin_login_helper_admin">Akun admin boleh memakai username.</string>
-    <string name="admin_login_helper_default">NIM/NIP/NIDN wajib 10–11 digit angka.</string>
     <string name="admin_duplicate_helper">Identitas login ini sudah digunakan oleh akun lain.</string>
     <string name="admin_field_role">Role</string>
     <string name="admin_role_group_label">Role akun</string>

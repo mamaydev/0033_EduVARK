@@ -19,9 +19,9 @@ data class TopicDto(
 
 @Serializable
 data class MetaDto(
-    val page: Int = 1,
-    val pageSize: Int = 20,
-    val total: Int = 0,
+    val page: Int? = null,
+    val pageSize: Int? = null,
+    val total: Int? = null,
 )
 
 @Serializable

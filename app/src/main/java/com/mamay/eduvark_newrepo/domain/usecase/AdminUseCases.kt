@@ -1,6 +1,7 @@
 package com.mamay.eduvark_newrepo.domain.usecase
 
 import com.mamay.eduvark_newrepo.core.session.AdminUsersCacheKey
+import com.mamay.eduvark_newrepo.core.session.CacheLookup
 import com.mamay.eduvark_newrepo.core.session.SessionDataCache
 import com.mamay.eduvark_newrepo.domain.model.AdminAccountStatus
 import com.mamay.eduvark_newrepo.domain.model.AdminUser
@@ -9,6 +10,17 @@ import com.mamay.eduvark_newrepo.domain.model.EnrollmentResult
 import com.mamay.eduvark_newrepo.domain.model.UserRole
 import com.mamay.eduvark_newrepo.domain.repository.AdminRepository
 import javax.inject.Inject
+
+internal const val ADMIN_LIST_PAGE_SIZE = 20
+internal const val ADMIN_SUMMARY_PAGE_SIZE = 100
+private val usersFirstPage = AdminUsersCacheKey(null, null, null, 1, ADMIN_LIST_PAGE_SIZE)
+private val summaryFirstPage = usersFirstPage.copy(pageSize = ADMIN_SUMMARY_PAGE_SIZE)
+
+// The repository maps missing total metadata to zero. An unfiltered list
+// must include at least the signed-in admin before it can cover Home.
+internal fun AdminUserPage.coversAdminSummary(): Boolean =
+    page == 1 && pageSize == ADMIN_LIST_PAGE_SIZE && total in 1..pageSize &&
+        items.size == total && items.distinctBy { it.id }.size == total
 
 class ListAdminUsersUseCase @Inject constructor(
     private val repository: AdminRepository,
@@ -32,10 +44,22 @@ class ListAdminUsersUseCase @Inject constructor(
         return cache.getOrLoad(
             key = "admin-users:$key",
             forceRefresh = forceRefresh,
-            lookup = { cache.lookupAdminUsers(key) },
+            lookup = { lookupPage(key) },
             store = { cache.putAdminUsers(key, it) },
             loader = { repository.listUsers(query, role, status, page, pageSize) },
         )
+    }
+
+    private fun lookupPage(key: AdminUsersCacheKey): CacheLookup<AdminUserPage> {
+        val exact = cache.lookupAdminUsers(key)
+        if (exact is CacheLookup.Present || key != summaryFirstPage) return exact
+
+        // Only the unfiltered first page can stand in for Home's larger page.
+        val list = cache.lookupAdminUsers(usersFirstPage)
+        if (list is CacheLookup.Present && list.value.coversAdminSummary()) {
+            return CacheLookup.Present(list.value.copy(pageSize = key.pageSize))
+        }
+        return CacheLookup.Missing
     }
 
     /** Generation observed by list screens to detect a mutation while paused. */

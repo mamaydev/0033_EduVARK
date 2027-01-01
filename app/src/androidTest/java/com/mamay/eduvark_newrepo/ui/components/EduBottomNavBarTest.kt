@@ -73,7 +73,7 @@ import org.junit.runner.RunWith
  * silhouette and verify the v2 contract: a floating rounded bar with side
  * margins, a cradle whose shoulder never rises above the bar top edge (so edge
  * tabs cannot protrude or get clipped), the indicator centred on the real tab
- * slot, the inactive labels using the `muted` token, and the icon choreography
+ * slot, the inactive labels using the `navLabel` token, and the icon choreography
  * (only source/target rise, intermediate tabs stay put, retargets are smooth).
  * Every rendering is saved as a PNG under the app's external files dir
  * (`screenshots/`) so the visual evidence can be reviewed without a login.
@@ -93,17 +93,15 @@ class EduBottomNavBarTest {
     private val pageColor: Int
         get() = context.getColor(R.color.eduvark_page)
 
-    private val limeColor: Int
-        get() = context.getColor(R.color.eduvark_lime)
+    // Resolve once per test, outside the screenshot pixel loops.
+    private val goldColor = context.getColor(R.color.eduvark_gold)
+    private val surfaceColor = context.getColor(R.color.eduvark_nav_surface)
 
-    private val surfaceColor: Int
-        get() = context.getColor(R.color.eduvark_surface)
+    private val labelColor: Int
+        get() = context.getColor(R.color.eduvark_nav_label)
 
-    private val mutedColor: Int
-        get() = context.getColor(R.color.eduvark_muted)
-
-    private val mutedSoftColor: Int
-        get() = context.getColor(R.color.eduvark_muted_soft)
+    private val iconColor: Int
+        get() = context.getColor(R.color.eduvark_nav_inactive)
 
     // ---- semantics ---------------------------------------------------------------
 
@@ -227,7 +225,7 @@ class EduBottomNavBarTest {
         val baseline = barBitmap()
         assertTrue(
             "active icon must show a high-contrast focus ring",
-            isClose(baseline.colorAt(activeRing), context.getColor(R.color.eduvark_on_brand), 24),
+            isClose(baseline.colorAt(activeRing), context.getColor(R.color.eduvark_ink), 24),
         )
         val firstTabNode = composeRule.onNodeWithText(label(firstTab))
         firstTabNode.performSemanticsAction(SemanticsActions.RequestFocus) { requestFocus ->
@@ -235,13 +233,13 @@ class EduBottomNavBarTest {
         }
 
         firstTabNode.assertIsFocused()
-        val focusColor = context.getColor(R.color.eduvark_lavender)
+        val focusColor = context.getColor(R.color.eduvark_gold)
         composeRule.waitUntil(timeoutMillis = 2_000) {
             isClose(barBitmap().colorAt(focusRing), focusColor, 24)
         }
         assertTrue(
             "focus ring must clear when focus moves",
-            isClose(barBitmap().colorAt(activeRing), limeColor, 24),
+            isClose(barBitmap().colorAt(activeRing), goldColor, 24),
         )
         assertNoFeedbackAt(outside, baseline, "keyboard focus covered the tab slot")
     }
@@ -326,7 +324,7 @@ class EduBottomNavBarTest {
     }
 
     @Test
-    fun inactiveLabelsUseTheBrighterMutedToken() {
+    fun inactiveLabelsUseTheBrighterLabelToken() {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
         val tabs = shellTabsFor(UserRole.STUDENT)
         composeRule.setContent {
@@ -343,7 +341,7 @@ class EduBottomNavBarTest {
         val bitmap = capture("v2_labels_student.png")
         val labelPixels = labelTextColors(bitmap)
         assertTrue("no label pixels found", labelPixels.size > 50)
-        // The glyph core colour is the most frequent non-background grey in the band;
+        // The glyph core colour is the most frequent neutral non-background colour in the band;
         // anti-aliased edge pixels are spread out and never win the histogram.
         val core = labelPixels
             .groupingBy { it }
@@ -352,12 +350,12 @@ class EduBottomNavBarTest {
         assertNotNull("no label colour found", core)
         assertTrue("too few label core pixels", core!!.value > 100)
         assertTrue(
-            "inactive labels should use the muted token, found ${core.key}",
-            isClose(core.key, mutedColor, 4),
+            "inactive labels should use the navigation label token, found ${core.key}",
+            isClose(core.key, labelColor, 4),
         )
         assertFalse(
-            "inactive labels must not fall back to the dimmer mutedSoft token",
-            isClose(core.key, mutedSoftColor, 4),
+            "inactive labels must not fall back to the dimmer icon token",
+            isClose(core.key, iconColor, 4),
         )
     }
 
@@ -396,7 +394,7 @@ class EduBottomNavBarTest {
         }
         composeRule.waitForIdle()
         val bitmap = capture("v2_rtl_first_tab.png")
-        val stats = requireNotNull(limeStats(bitmap))
+        val stats = requireNotNull(goldStats(bitmap))
         val bounds = barBodyBounds(bitmap)
         val slot = (bounds.right - bounds.left) / tabs.size.toFloat()
         // In RTL the first logical tab is the right-most slot.
@@ -423,7 +421,7 @@ class EduBottomNavBarTest {
         }
         composeRule.mainClock.advanceTimeByFrame()
 
-        val start = requireNotNull(limeStats(capture("v2_motion_start.png")))
+        val start = requireNotNull(goldStats(capture("v2_motion_start.png")))
         val bounds = barBodyBounds(capture("v2_motion_start.png"))
         val slot = (bounds.right - bounds.left) / tabs.size.toFloat()
 
@@ -431,14 +429,19 @@ class EduBottomNavBarTest {
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.mainClock.advanceTimeBy(96)
         val mid = capture("v2_motion_jump_frame.png")
-        val midStats = requireNotNull(limeStats(mid))
+        val midStats = requireNotNull(goldStats(mid))
 
-        // Mid-flight: the notch already sits under the circle, so one animated
-        // coordinate drives both (a page-coloured gap shows just below the circle).
-        assertTrue(
-            "notch must move together with the circle",
-            isClose(pixelAt(mid, midStats.cx, barTopPx() + 19f * density), pageColor, 18),
-        )
+        // Sample both sides of the gap at radius 20dp (12² + 16² = 20²).
+        // The 19dp rim is antialiased and a passing tab icon can cover the bottom.
+        val centerX = midStats.cx + 0.5f // goldStats averages pixel indices
+        for (side in listOf(-1f, 1f)) {
+            val x = centerX + side * 12f * density
+            val y = barTopPx() + 16f * density
+            assertTrue(
+                "notch must move together with the circle at ($x, $y)",
+                isClose(pixelAt(mid, x, y), pageColor, 18),
+            )
+        }
 
         // Retarget while still moving: the second tap must be followed directly.
         composeRule.onNodeWithText(label(tabs[1])).performClick()
@@ -447,7 +450,7 @@ class EduBottomNavBarTest {
         // Let the tap ripple finish so the end frame shows the settled bar only.
         composeRule.mainClock.advanceTimeBy(2000)
         val end = capture("v2_motion_end_after_retarget.png")
-        val endStats = requireNotNull(limeStats(end))
+        val endStats = requireNotNull(goldStats(end))
 
         assertEquals(
             "retarget must land on the tapped tab",
@@ -801,26 +804,25 @@ class EduBottomNavBarTest {
     }
 
     /**
-     * Top-most bar surface pixel; catches a shoulder/lip rising above the top edge.
-     * Strict on purpose: the anti-aliased ring of the lime circle blends into the
-     * page background and must not be mistaken for bar surface.
+     * The active glyph has the same charcoal colour as the bar. Ignore only pixels
+     * enclosed by the gold disc on this row, keeping both notch shoulders in view.
      */
     private fun topMostSurfaceY(bitmap: Bitmap): Float {
+        val row = IntArray(bitmap.width)
         for (y in 0 until bitmap.height) {
-            for (x in 0 until bitmap.width) {
-                if (isSurface(bitmap.getPixel(x, y))) return y.toFloat()
+            bitmap.getPixels(row, 0, row.size, 0, y, row.size, 1)
+            val left = row.indexOfFirst { isClose(it, goldColor, 10) }
+            val right = row.indexOfLast { isClose(it, goldColor, 10) }
+            for (x in row.indices) {
+                if (x !in left..right && isSurface(row[x])) return y.toFloat()
             }
         }
         return bitmap.height.toFloat()
     }
 
-    /** Neutral (r=g=b) grey close to the bar surface, ignoring coloured antialiasing. */
-    private fun isSurface(color: Int, tolerance: Int = 6): Boolean {
-        val r = Color.red(color)
-        val g = Color.green(color)
-        val b = Color.blue(color)
-        return abs(r - g) <= 2 && abs(g - b) <= 2 && isClose(color, surfaceColor, tolerance)
-    }
+    /** Compare to the actual charcoal so gold blending at the edge cannot count as the bar. */
+    private fun isSurface(color: Int, tolerance: Int = 6): Boolean =
+        isClose(color, surfaceColor, tolerance)
 
     private fun bottomMostSurfaceY(bitmap: Bitmap, left: Int, right: Int): Float {
         for (y in bitmap.height - 1 downTo 0) {
@@ -869,7 +871,7 @@ class EduBottomNavBarTest {
         val bounds = barBodyBounds(bitmap)
         val slot = (bounds.right - bounds.left) / tabCount.toFloat()
         val expectedX = bounds.left + slot * (index + 0.5f)
-        val stats = limeStats(bitmap)
+        val stats = goldStats(bitmap)
         assertNotNull("indicator is missing for tab $index", stats)
         assertEquals("indicator must be centred on slot $index", expectedX, stats!!.cx, 4f * density)
         assertEquals(
@@ -893,11 +895,11 @@ class EduBottomNavBarTest {
         val barTop = barTopPx()
         val radius = 19f * density
 
-        // Sample the lime disc above the active glyph (the glyph is 22dp and
+        // Sample the gold disc above the active glyph (the glyph is 22dp and
         // sits exactly on the circle centre, so the exact centre pixel is dark).
         assertTrue(
             "indicator is not drawn at the notch centre",
-            isClose(pixelAt(bitmap, centerX, barTop - 14f * density), limeColor, 18),
+            isClose(pixelAt(bitmap, centerX, barTop - 14f * density), goldColor, 18),
         )
         // Thin gap ring: page background between the 19dp circle and the 21dp cradle.
         assertTrue(
@@ -938,31 +940,35 @@ class EduBottomNavBarTest {
         // bar top (20dp) + icon top (16dp) + icon (22dp) + gap (4dp) = label band top.
         val top = (62f * density).toInt().coerceIn(0, bitmap.height - 1)
         val bottom = (72f * density).toInt().coerceIn(top, bitmap.height - 1)
+        // White page margins have the same colour as the glyphs. Only sample the bar.
+        val bounds = barBodyBounds(bitmap)
+        val left = (bounds.left + 2f * density).toInt()
+        val right = (bounds.right - 2f * density).toInt()
         val colors = mutableListOf<Int>()
         for (y in top..bottom) {
-            for (x in 0 until bitmap.width) {
+            for (x in left..right) {
                 val color = bitmap.getPixel(x, y)
                 val r = Color.red(color)
                 val g = Color.green(color)
                 val b = Color.blue(color)
-                if (abs(r - g) <= 3 && abs(g - b) <= 3 && r in 90..220) colors += color
+                if (abs(r - g) <= 3 && abs(g - b) <= 3 && r >= 90) colors += color
             }
         }
         return colors
     }
 
-    private data class LimeStats(val cx: Float, val cy: Float, val count: Int)
+    private data class GoldStats(val cx: Float, val cy: Float, val count: Int)
 
-    private fun limeStats(bitmap: Bitmap): LimeStats? {
+    private fun goldStats(bitmap: Bitmap): GoldStats? {
         var sumX = 0.0
         var sumY = 0.0
         var count = 0
-        // Only the indicator band: the selected label is lime as well and would
+        // Only the indicator band: the selected label is gold as well and would
         // drag the vertical centroid towards the text row.
         val maxY = minOf(bitmap.height, (58f * density).toInt())
         for (x in 0 until bitmap.width) {
             for (y in 0 until maxY) {
-                if (isClose(bitmap.getPixel(x, y), limeColor, 10)) {
+                if (isClose(bitmap.getPixel(x, y), goldColor, 10)) {
                     sumX += x
                     sumY += y
                     count++
@@ -970,7 +976,7 @@ class EduBottomNavBarTest {
             }
         }
         if (count < 200) return null
-        return LimeStats((sumX / count).toFloat(), (sumY / count).toFloat(), count)
+        return GoldStats((sumX / count).toFloat(), (sumY / count).toFloat(), count)
     }
 
     private fun pixelAt(bitmap: Bitmap, x: Float, y: Float): Int {

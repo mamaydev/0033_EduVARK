@@ -2,7 +2,10 @@
 <resources>
     <!-- Admin — account list (mockup 33) -->
     <string name="admin_users_title">Account management</string>
-    <string name="admin_users_registered_count">%1$d accounts registered</string>
+    <plurals name="admin_users_registered_count">
+        <item quantity="one">%1$d account registered</item>
+        <item quantity="other">%1$d accounts registered</item>
+    </plurals>
     <string name="admin_users_headline">Manage user access.</string>
     <string name="admin_users_subtitle">Students, lecturers, and admins</string>
     <string name="admin_users_search_label">Search accounts</string>
@@ -30,9 +33,6 @@
     <string name="admin_create_duplicate_body">The new account has not been saved.</string>
     <string name="admin_full_name">Full name</string>
     <string name="admin_login_id_label">Unique login identity</string>
-    <string name="admin_login_id_placeholder">NIM / NIP / NIDN</string>
-    <string name="admin_login_helper_admin">Admin accounts may use a username.</string>
-    <string name="admin_login_helper_default">NIM/NIP/NIDN must be 10–11 digits.</string>
     <string name="admin_duplicate_helper">This login identity is already used by another account.</string>
     <string name="admin_field_role">Role</string>
     <string name="admin_role_group_label">Account role</string>

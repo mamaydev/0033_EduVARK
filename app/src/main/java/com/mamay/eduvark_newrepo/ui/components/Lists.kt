@@ -2,15 +2,22 @@ package com.mamay.eduvark_newrepo.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,11 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.mamay.eduvark_newrepo.ui.theme.EduTheme
 import com.mamay.eduvark_newrepo.R
+import com.mamay.eduvark_newrepo.ui.theme.EduTheme
 import com.mamay.eduvark_newrepo.ui.theme.dimen
 import com.mamay.eduvark_newrepo.ui.theme.dimenSp
 
@@ -77,9 +83,45 @@ fun ArrowTitle(
     }
 }
 
-/**
- * Topic row used on the student topic list and the student dashboard.
- */
+/** Virtualized topic lists, including archive rows. Search and notices scroll with the content. */
+@Composable
+internal fun TopicList(
+    modifier: Modifier = Modifier,
+    content: LazyListScope.() -> Unit,
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize().imePadding(),
+        contentPadding = PaddingValues(
+            start = dimen(R.dimen.space_20),
+            end = dimen(R.dimen.space_20),
+            top = dimen(R.dimen.space_20),
+            bottom = dimen(R.dimen.space_28),
+        ),
+        content = content,
+    )
+}
+
+@Composable
+internal fun TopicRow(
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val press = if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick)
+    Column(
+        modifier = modifier.fillMaxWidth().then(press).padding(vertical = dimen(R.dimen.space_14)),
+        verticalArrangement = Arrangement.spacedBy(dimen(R.dimen.space_4)),
+        content = content,
+    )
+    HorizontalDivider(color = EduTheme.colors.border)
+}
+
+@Composable
+internal fun TopicNumber(label: String) {
+    Text(text = label, style = EduTheme.type.meta, color = EduTheme.colors.brand, fontWeight = FontWeight.Bold)
+}
+
+/** The whole row opens a topic. Numbers and labels identify topics without decorative icons. */
 @Composable
 fun TopicCard(
     orderLabel: String,
@@ -90,21 +132,17 @@ fun TopicCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
-    ListCard(modifier = modifier, onClick = onClick) {
-        CardEyebrow(orderLabel)
-        Spacer(Modifier.height(dimen(R.dimen.space_8)))
-        ArrowTitle(title)
+    TopicRow(modifier = modifier, onClick = onClick) {
+        TopicNumber(orderLabel)
+        Text(text = title, style = EduTheme.type.cardTitle)
         if (meta.isNotBlank()) {
-            Spacer(Modifier.height(dimen(R.dimen.space_6)))
             Text(text = meta, style = EduTheme.type.bodySmall)
         }
-        Spacer(Modifier.height(dimen(R.dimen.space_10)))
         Text(
             text = status,
-            style = EduTheme.type.bodySmall.copy(
-                color = statusTone.content(),
-                fontWeight = FontWeight.Bold,
-            ),
+            style = EduTheme.type.bodySmall,
+            color = statusTone.content(),
+            fontWeight = FontWeight.Bold,
         )
     }
 }

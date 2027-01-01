@@ -6,7 +6,6 @@
 <resources>
     <!-- LecturerArchiveScreen / entry point -->
     <string name="lec_archive_title">Riwayat penilaian</string>
-    <string name="lec_archive_eyebrow">Implementasi Basis Data</string>
     <string name="lec_archive_headline">Riwayat topik\nterarsip.</string>
     <string name="lec_archive_body">Topik yang sudah diarsipkan tetap menyimpan jawaban dan nilai. Buka untuk membaca atau memberi nilai pertama pada jawaban yang sudah tersimpan.</string>
     <string name="lec_archive_open_link">Riwayat topik terarsip</string>
@@ -15,12 +14,13 @@
     <string name="lec_archive_reload">Muat ulang</string>
     <string name="lec_archive_notice">Riwayat bersifat baca dan nilai pertama; nilai yang sudah final tidak berubah.</string>
     <string name="lec_archive_archived_at">Diarsipkan %1$s</string>
-    <string name="lec_archive_count">%1$d pengumpulan</string>
+    <plurals name="lec_archive_count">
+        <item quantity="other">%1$d pengumpulan</item>
+    </plurals>
     <string name="lec_archive_open">Buka pengumpulan dan penilaian</string>
 
     <!-- StudentArchiveScreen / entry point -->
     <string name="st_archive_title">Riwayat nilai</string>
-    <string name="st_archive_eyebrow">Implementasi Basis Data</string>
     <string name="st_archive_headline">Nilai yang\ntersimpan.</string>
     <string name="st_archive_body">Topik yang sudah diarsipkan tetap menyimpan nilai dan komentar dosen untukmu.</string>
     <string name="st_archive_open_link">Riwayat nilai</string>
