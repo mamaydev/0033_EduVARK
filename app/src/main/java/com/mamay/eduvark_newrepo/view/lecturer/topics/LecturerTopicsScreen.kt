@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -319,7 +320,7 @@ private fun TopicListState(
                         Text(text = stringResource(R.string.home_class_name), style = EduTheme.type.section)
                         Spacer(Modifier.height(dimen(R.dimen.space_6)))
                         Text(
-                            text = stringResource(R.string.lec_topic_count_summary, publishedCount, draftCount),
+                            text = pluralStringResource(R.plurals.lec_topic_count_summary, draftCount, publishedCount, draftCount),
                             style = EduTheme.type.body,
                         )
                     }

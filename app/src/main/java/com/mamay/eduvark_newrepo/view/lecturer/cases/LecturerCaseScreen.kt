@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -134,7 +135,7 @@ fun LecturerCaseScreen(
                     text = when (materialCount) {
                         null -> stringResource(R.string.p5_case_materials_error)
                         0 -> stringResource(R.string.lec_case_no_material_notice)
-                        else -> stringResource(R.string.lec_case_material_ready_notice, materialCount)
+                        else -> pluralStringResource(R.plurals.lec_case_material_ready_notice, materialCount, materialCount)
                     },
                     tone = when (materialCount) {
                         null -> TintTone.Amber
@@ -157,8 +158,9 @@ fun LecturerCaseScreen(
                         )
                         study.submissionCount?.takeUnless { locked && it == 0 }?.let { count ->
                             Text(
-                                text = stringResource(
-                                    R.string.lec_case_submission_count,
+                                text = pluralStringResource(
+                                    R.plurals.lec_case_submission_count,
+                                    count,
                                     count,
                                 ),
                                 style = EduTheme.type.bodySmall,

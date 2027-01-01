@@ -18,24 +18,29 @@
     <string name="lec_analytics_sample_size">• n = %1$d</string>
     <string name="lec_analytics_axis_zero">0%</string>
     <string name="lec_analytics_axis_full">100%</string>
-    <string name="lec_analytics_feedback_note">Rerata aritmetika feedback terbaru per mahasiswa–topik–kategori. Belum merespons tidak dihitung sebagai 0%.</string>
     <string name="lec_analytics_feedback_link">Lihat feedback mahasiswa</string>
     <string name="lec_analytics_kinesthetic_title">Kinesthetic</string>
     <string name="lec_analytics_kinesthetic_score_title">Nilai Kinesthetic</string>
     <string name="lec_analytics_objective_eyebrow">%1$s • Objektif</string>
     <string name="lec_analytics_score_out_of">%1$s / 100</string>
     <string name="lec_analytics_no_assessed">Belum ada kiriman yang dinilai.</string>
-    <string name="lec_analytics_assessed_mean">Rerata %1$d kiriman yang sudah dinilai.</string>
+    <plurals name="lec_analytics_assessed_mean">
+        <item quantity="other">Rerata %1$d kiriman yang sudah dinilai.</item>
+    </plurals>
     <string name="lec_analytics_not_combined">Tidak digabungkan dengan feedback V/A/R.</string>
     <string name="lec_analytics_empty_title">Belum ada data\nuntuk ditampilkan.</string>
     <string name="lec_analytics_empty_body">Grafik akan muncul setelah mahasiswa mengirim feedback.</string>
     <string name="lec_analytics_no_percent">— %</string>
-    <string name="lec_analytics_respondents_count">%1$d responden</string>
+    <plurals name="lec_analytics_respondents_count">
+        <item quantity="other">%1$d responden</item>
+    </plurals>
     <string name="lec_analytics_no_feedback_message">Tidak ada feedback V/A/R pada topik ini.\nBelum merespons tidak dihitung sebagai 0%.</string>
     <string name="lec_analytics_pick_other_topic">Pilih topik lain</string>
     <string name="lec_analytics_feedback_eyebrow">Feedback subjektif</string>
     <string name="lec_analytics_feedback_title">Lihat setiap suara.</string>
-    <string name="lec_analytics_students_count">%1$d mahasiswa pada topik ini</string>
+    <plurals name="lec_analytics_students_count">
+        <item quantity="other">%1$d mahasiswa pada topik ini</item>
+    </plurals>
     <string name="lec_analytics_category_label">Kategori asal feedback</string>
     <string name="lec_analytics_filter_all">Semua kategori</string>
     <string name="lec_analytics_category_notice">Filter memakai kategori saat feedback dibuat, bukan pilihan login terakhir.</string>
@@ -59,12 +64,12 @@
     <string name="lec_assess_action_reload">Muat ulang</string>
     <string name="lec_assess_hero_ratio">%1$d / %2$d</string>
     <string name="lec_assess_hero_collected">Terkumpul • %1$d menunggu penilaian</string>
-    <string name="lec_assess_hero_graded">%1$d sudah dinilai • %2$d tidak mengumpulkan</string>
+    <string name="lec_assess_hero_graded">%1$d sudah dinilai • %2$d tanpa pengiriman</string>
     <string name="lec_assess_filter_label">Filter status</string>
     <string name="lec_assess_filter_all">Semua status</string>
     <string name="lec_assess_filter_waiting">Menunggu penilaian</string>
     <string name="lec_assess_filter_graded">Sudah dinilai</string>
-    <string name="lec_assess_filter_missing">Tidak mengumpulkan</string>
+    <string name="lec_assess_filter_missing">Tanpa pengiriman</string>
     <string name="lec_assess_filter_empty_notice">Tidak ada mahasiswa dengan status ini.</string>
     <string name="lec_assess_list_footer">Ketuk mahasiswa untuk membuka jawaban dan penilaian.</string>
     <string name="lec_assess_status_graded_scored">Sudah dinilai • %1$d/100</string>
@@ -79,7 +84,6 @@
     <string name="lec_assess_title_form">Penilaian jawaban</string>
     <string name="lec_assess_unavailable_title">Penilaian tidak tersedia</string>
     <string name="lec_assess_unavailable_message">Jawaban mahasiswa tidak dapat dimuat.</string>
-    <string name="lec_assess_error_score_range">Nilai harus 0–100.</string>
     <string name="lec_assess_form_tintbar">Belum dinilai</string>
     <string name="lec_assess_form_subtitle">Jawaban studi kasus Kinesthetic</string>
     <string name="lec_assess_answer_title">Jawaban final</string>

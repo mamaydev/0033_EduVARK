@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -427,8 +428,9 @@ private fun CategoryCard(
         else -> {
             val labels = mutableListOf<String>()
             for (material in materials) labels += sourceLabel(material)
-            stringResource(
-                R.string.lec_material_meta_count,
+            pluralStringResource(
+                R.plurals.lec_material_meta_count,
+                materials.size,
                 materials.size,
                 labels.distinct().joinToString(metaSeparator),
             )

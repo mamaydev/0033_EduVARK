@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,9 +18,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mamay.eduvark_newrepo.domain.model.StudentFeedback
@@ -38,6 +39,7 @@ import com.mamay.eduvark_newrepo.ui.components.ScrollColumn
 import com.mamay.eduvark_newrepo.ui.components.SecondaryButton
 import com.mamay.eduvark_newrepo.ui.components.TextLink
 import com.mamay.eduvark_newrepo.ui.components.TintTone
+import com.mamay.eduvark_newrepo.ui.components.TopicList
 import java.util.Locale
 import kotlin.math.roundToInt
 import com.mamay.eduvark_newrepo.ui.theme.EduTheme
@@ -45,7 +47,7 @@ import com.mamay.eduvark_newrepo.R
 import com.mamay.eduvark_newrepo.ui.theme.dimen
 
 /**
- * Analitik pemahaman kelas (mockups 29, 30 and 31).
+ * Analitik pemahaman kelas.
  *
  * Feed per kategori dihitung dari nilai feedback tersimpan pada kategori asal
  * masing-masing, bukan dari satu label VARK mahasiswa. Nilai 0% tetap dihitung
@@ -285,7 +287,7 @@ private fun EmptyAnalytics(
             )
             Spacer(Modifier.height(dimen(R.dimen.space_10)))
             Text(
-                text = stringResource(R.string.lec_analytics_respondents_count, respondentCount),
+                text = pluralStringResource(R.plurals.lec_analytics_respondents_count, respondentCount, respondentCount),
                 style = EduTheme.type.cardTitle,
             )
             Spacer(Modifier.height(dimen(R.dimen.space_6)))
@@ -345,7 +347,7 @@ private fun KinestheticCard(
             text = if (assessedCount == 0) {
                 stringResource(R.string.lec_analytics_no_assessed)
             } else {
-                stringResource(R.string.lec_analytics_assessed_mean, assessedCount)
+                pluralStringResource(R.plurals.lec_analytics_assessed_mean, assessedCount, assessedCount)
             },
             style = EduTheme.type.bodySmall,
         )
@@ -367,70 +369,73 @@ private fun FeedbackList(
     onCategoryChange: (VarkType?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ScrollColumn(modifier = modifier, spacing = dimen(R.dimen.dimen_0)) {
-        Eyebrow(stringResource(R.string.lec_analytics_feedback_eyebrow))
-        Spacer(Modifier.height(dimen(R.dimen.space_10)))
-        Text(
-            text = stringResource(R.string.lec_analytics_feedback_title),
-            style = EduTheme.type.display,
-        )
-        Spacer(Modifier.height(dimen(R.dimen.space_10)))
-        Text(
-            text = stringResource(R.string.lec_analytics_students_count, totalStudents),
-            style = EduTheme.type.body,
-        )
-        Spacer(Modifier.height(dimen(R.dimen.space_18)))
-
-        FieldLabel(stringResource(R.string.lec_analytics_category_label))
-        val allCategoryLabel = stringResource(R.string.lec_analytics_filter_all)
-        val visualLabel = stringResource(R.string.lec_analytics_vark_visual)
-        val auralLabel = stringResource(R.string.lec_analytics_vark_aural)
-        val readWriteLabel = stringResource(R.string.lec_analytics_vark_read_write)
-        EduDropdown(
-            value = if (selectedCategory == null) {
-                allCategoryLabel
-            } else {
-                stringResource(subjectLabel(selectedCategory))
-            },
-            options = listOf(allCategoryLabel, visualLabel, auralLabel, readWriteLabel),
-            onSelect = { label ->
-                onCategoryChange(
-                    when (label) {
-                        visualLabel -> VarkType.VISUAL
-                        auralLabel -> VarkType.AURAL
-                        readWriteLabel -> VarkType.READ_WRITE
-                        else -> null
-                    },
-                )
-            },
-        )
-        Spacer(Modifier.height(dimen(R.dimen.space_12)))
-        NoticeCard(
-            text = stringResource(R.string.lec_analytics_category_notice),
-            tone = TintTone.Primary,
-        )
-        Spacer(Modifier.height(dimen(R.dimen.space_16)))
-
-        EduCard(modifier = Modifier.fillMaxWidth()) {
+    TopicList(modifier = modifier) {
+        item(contentType = "heading") {
+            Eyebrow(stringResource(R.string.lec_analytics_feedback_eyebrow))
+            Spacer(Modifier.height(dimen(R.dimen.space_10)))
             Text(
-                text = stringResource(R.string.lec_analytics_respondents_count, respondentCount),
-                style = EduTheme.type.numeral.copy(color = EduTheme.colors.lavender),
+                text = stringResource(R.string.lec_analytics_feedback_title),
+                style = EduTheme.type.display,
             )
-            Spacer(Modifier.height(dimen(R.dimen.space_8)))
+            Spacer(Modifier.height(dimen(R.dimen.space_10)))
             Text(
-                text = stringResource(R.string.lec_analytics_respondent_note),
-                style = EduTheme.type.bodySmall,
+                text = pluralStringResource(R.plurals.lec_analytics_students_count, totalStudents, totalStudents),
+                style = EduTheme.type.body,
             )
-        }
-        Spacer(Modifier.height(dimen(R.dimen.space_16)))
+            Spacer(Modifier.height(dimen(R.dimen.space_18)))
 
-        if (students.isEmpty()) {
+            FieldLabel(stringResource(R.string.lec_analytics_category_label))
+            val allCategoryLabel = stringResource(R.string.lec_analytics_filter_all)
+            val visualLabel = stringResource(R.string.lec_analytics_vark_visual)
+            val auralLabel = stringResource(R.string.lec_analytics_vark_aural)
+            val readWriteLabel = stringResource(R.string.lec_analytics_vark_read_write)
+            EduDropdown(
+                value = if (selectedCategory == null) {
+                    allCategoryLabel
+                } else {
+                    stringResource(subjectLabel(selectedCategory))
+                },
+                options = listOf(allCategoryLabel, visualLabel, auralLabel, readWriteLabel),
+                onSelect = { label ->
+                    onCategoryChange(
+                        when (label) {
+                            visualLabel -> VarkType.VISUAL
+                            auralLabel -> VarkType.AURAL
+                            readWriteLabel -> VarkType.READ_WRITE
+                            else -> null
+                        },
+                    )
+                },
+            )
+            Spacer(Modifier.height(dimen(R.dimen.space_12)))
             NoticeCard(
-                text = stringResource(R.string.lec_analytics_no_students_notice),
-                tone = TintTone.Neutral,
+                text = stringResource(R.string.lec_analytics_category_notice),
+                tone = TintTone.Primary,
             )
+            Spacer(Modifier.height(dimen(R.dimen.space_16)))
+
+            EduCard(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = pluralStringResource(R.plurals.lec_analytics_respondents_count, respondentCount, respondentCount),
+                    style = EduTheme.type.numeral.copy(color = EduTheme.colors.lavender),
+                )
+                Spacer(Modifier.height(dimen(R.dimen.space_8)))
+                Text(
+                    text = stringResource(R.string.lec_analytics_respondent_note),
+                    style = EduTheme.type.bodySmall,
+                )
+            }
+            Spacer(Modifier.height(dimen(R.dimen.space_16)))
+        }
+        if (students.isEmpty()) {
+            item(contentType = "empty") {
+                NoticeCard(
+                    text = stringResource(R.string.lec_analytics_no_students_notice),
+                    tone = TintTone.Neutral,
+                )
+            }
         } else {
-            for (student in students) {
+            items(students, key = { it.studentId }) { student ->
                 EduCard(modifier = Modifier.fillMaxWidth()) {
                     Text(text = student.fullName, style = EduTheme.type.cardTitle)
                     Spacer(Modifier.height(dimen(R.dimen.space_6)))
@@ -501,11 +506,13 @@ private fun FeedbackList(
             }
         }
 
-        Spacer(Modifier.height(dimen(R.dimen.space_4)))
-        Text(
-            text = stringResource(R.string.lec_analytics_footer_note),
-            style = EduTheme.type.bodySmall,
-        )
+        item(contentType = "footer") {
+            Spacer(Modifier.height(dimen(R.dimen.space_4)))
+            Text(
+                text = stringResource(R.string.lec_analytics_footer_note),
+                style = EduTheme.type.bodySmall,
+            )
+        }
     }
 }
 

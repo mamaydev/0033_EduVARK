@@ -5,15 +5,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,9 +30,9 @@ import com.mamay.eduvark_newrepo.ui.components.HeroCard
 import com.mamay.eduvark_newrepo.ui.components.ListCard
 import com.mamay.eduvark_newrepo.ui.components.LoadingBlock
 import com.mamay.eduvark_newrepo.ui.components.NoticeCard
-import com.mamay.eduvark_newrepo.ui.components.ScrollColumn
 import com.mamay.eduvark_newrepo.ui.components.TintBar
 import com.mamay.eduvark_newrepo.ui.components.TintTone
+import com.mamay.eduvark_newrepo.ui.components.TopicList
 import com.mamay.eduvark_newrepo.ui.format.formatDeadline
 import com.mamay.eduvark_newrepo.ui.theme.EduTheme
 import com.mamay.eduvark_newrepo.R
@@ -42,12 +43,11 @@ private const val FILTER_WAITING = "WAITING"
 private const val FILTER_GRADED = "GRADED"
 private const val FILTER_MISSING = "MISSING"
 
-/**
- * Daftar pengumpulan studi kasus (mockup 25).
- *
- * The blue hero card derives its numbers from the submission rows: total students,
- * submitted, waiting, graded and not submitted.
- */
+private fun CaseSubmissionSummary.isMissing(): Boolean =
+    submissionId == null ||
+        status == SubmissionStatus.TIDAK_MENGUMPULKAN ||
+        status == SubmissionStatus.BELUM_MENGUMPULKAN
+
 @Composable
 fun LecturerSubmissionsScreen(
     onBack: () -> Unit,
@@ -66,23 +66,16 @@ fun LecturerSubmissionsScreen(
 
     val rows = state.submissions
     val total = rows.size
-    val submitted = rows.count { it.submissionId != null }
-    val waiting = rows.count { it.status == SubmissionStatus.MENUNGGU_PENILAIAN }
-    val graded = rows.count { it.status == SubmissionStatus.SUDAH_DINILAI }
-    val notSubmitted = rows.count {
-        it.submissionId == null ||
-            it.status == SubmissionStatus.TIDAK_MENGUMPULKAN ||
-            it.status == SubmissionStatus.BELUM_MENGUMPULKAN
-    }
-    val visible = rows.filter { row ->
+    val submitted = remember(rows) { rows.count { it.submissionId != null } }
+    val waiting = remember(rows) { rows.count { it.status == SubmissionStatus.MENUNGGU_PENILAIAN } }
+    val graded = remember(rows) { rows.count { it.status == SubmissionStatus.SUDAH_DINILAI } }
+    val notSubmitted = remember(rows) { rows.count { it.isMissing() } }
+    val visible = remember(rows, filter) {
         when (filter) {
-            FILTER_WAITING -> row.status == SubmissionStatus.MENUNGGU_PENILAIAN
-            FILTER_GRADED -> row.status == SubmissionStatus.SUDAH_DINILAI
-            FILTER_MISSING -> row.submissionId == null ||
-                row.status == SubmissionStatus.TIDAK_MENGUMPULKAN ||
-                row.status == SubmissionStatus.BELUM_MENGUMPULKAN
-
-            else -> true
+            FILTER_WAITING -> rows.filter { it.status == SubmissionStatus.MENUNGGU_PENILAIAN }
+            FILTER_GRADED -> rows.filter { it.status == SubmissionStatus.SUDAH_DINILAI }
+            FILTER_MISSING -> rows.filter { it.isMissing() }
+            else -> rows
         }
     }
 
@@ -103,85 +96,90 @@ fun LecturerSubmissionsScreen(
                 ErrorBlock(message = error, onRetry = viewModel::load)
             }
 
-            else -> ScrollColumn(modifier = Modifier.padding(padding), spacing = dimen(R.dimen.space_0)) {
-                TintBar(
-                    text = stringResource(R.string.lec_assess_submissions_tintbar),
-                    tone = TintTone.Primary,
-                    uppercase = true,
-                )
-                Spacer(Modifier.height(dimen(R.dimen.space_16)))
-                Text(
-                    text = stringResource(R.string.lec_assess_submissions_headline),
-                    style = EduTheme.type.display,
-                )
-                Spacer(Modifier.height(dimen(R.dimen.space_10)))
-                Text(
-                    text = stringResource(R.string.lec_assess_submissions_body),
-                    style = EduTheme.type.body,
-                )
-
-                if (rows.isEmpty()) {
-                    Spacer(Modifier.height(dimen(R.dimen.space_18)))
-                    EmptyBlock(
-                        title = stringResource(R.string.lec_assess_submissions_empty_title),
-                        message = stringResource(R.string.lec_assess_submissions_empty_message),
-                        actionLabel = stringResource(R.string.lec_assess_action_reload),
-                        onAction = viewModel::load,
-                    )
-                } else {
-                    Spacer(Modifier.height(dimen(R.dimen.space_18)))
-                    HeroCard(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = stringResource(R.string.lec_assess_hero_ratio, submitted, total),
-                            style = EduTheme.type.numeralLarge.copy(color = EduTheme.colors.onBrand),
-                        )
-                        Spacer(Modifier.height(dimen(R.dimen.space_10)))
-                        Text(
-                            text = stringResource(R.string.lec_assess_hero_collected, waiting),
-                            style = EduTheme.type.bodySmall.copy(
-                                color = EduTheme.colors.onBrand.copy(alpha = 0.9f),
-                            ),
-                        )
-                        Spacer(Modifier.height(dimen(R.dimen.space_6)))
-                        Text(
-                            text = stringResource(
-                                R.string.lec_assess_hero_graded,
-                                graded,
-                                notSubmitted,
-                            ),
-                            style = EduTheme.type.bodySmall.copy(
-                                color = EduTheme.colors.onBrand.copy(alpha = 0.75f),
-                            ),
-                        )
-                    }
-
-                    Spacer(Modifier.height(dimen(R.dimen.space_18)))
-                    FieldLabel(stringResource(R.string.lec_assess_filter_label))
-                    val filterOptions = listOf(
-                        FILTER_ALL to stringResource(R.string.lec_assess_filter_all),
-                        FILTER_WAITING to stringResource(R.string.lec_assess_filter_waiting),
-                        FILTER_GRADED to stringResource(R.string.lec_assess_filter_graded),
-                        FILTER_MISSING to stringResource(R.string.lec_assess_filter_missing),
-                    )
-                    EduDropdown(
-                        value = filterOptions.firstOrNull { it.first == filter }?.second.orEmpty(),
-                        options = filterOptions.map { it.second },
-                        onSelect = { selected ->
-                            filter = filterOptions
-                                .firstOrNull { it.second == selected }
-                                ?.first
-                                ?: FILTER_ALL
-                        },
+            else -> TopicList(modifier = Modifier.padding(padding)) {
+                item(contentType = "heading") {
+                    TintBar(
+                        text = stringResource(R.string.lec_assess_submissions_tintbar),
+                        tone = TintTone.Primary,
+                        uppercase = true,
                     )
                     Spacer(Modifier.height(dimen(R.dimen.space_16)))
+                    Text(
+                        text = stringResource(R.string.lec_assess_submissions_headline),
+                        style = EduTheme.type.display,
+                    )
+                    Spacer(Modifier.height(dimen(R.dimen.space_10)))
+                    Text(
+                        text = stringResource(R.string.lec_assess_submissions_body),
+                        style = EduTheme.type.body,
+                    )
 
-                    if (visible.isEmpty()) {
-                        NoticeCard(
-                            text = stringResource(R.string.lec_assess_filter_empty_notice),
-                            tone = TintTone.Neutral,
+                    if (rows.isEmpty()) {
+                        Spacer(Modifier.height(dimen(R.dimen.space_18)))
+                        EmptyBlock(
+                            title = stringResource(R.string.lec_assess_submissions_empty_title),
+                            message = stringResource(R.string.lec_assess_submissions_empty_message),
+                            actionLabel = stringResource(R.string.lec_assess_action_reload),
+                            onAction = viewModel::load,
                         )
                     } else {
-                        for (row in visible) {
+                        Spacer(Modifier.height(dimen(R.dimen.space_18)))
+                        HeroCard(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = stringResource(R.string.lec_assess_hero_ratio, submitted, total),
+                                style = EduTheme.type.numeralLarge.copy(color = EduTheme.colors.onBrand),
+                            )
+                            Spacer(Modifier.height(dimen(R.dimen.space_10)))
+                            Text(
+                                text = stringResource(R.string.lec_assess_hero_collected, waiting),
+                                style = EduTheme.type.bodySmall.copy(
+                                    color = EduTheme.colors.onBrand.copy(alpha = 0.9f),
+                                ),
+                            )
+                            Spacer(Modifier.height(dimen(R.dimen.space_6)))
+                            Text(
+                                text = stringResource(
+                                    R.string.lec_assess_hero_graded,
+                                    graded,
+                                    notSubmitted,
+                                ),
+                                style = EduTheme.type.bodySmall.copy(
+                                    color = EduTheme.colors.onBrand.copy(alpha = 0.75f),
+                                ),
+                            )
+                        }
+
+                        Spacer(Modifier.height(dimen(R.dimen.space_18)))
+                        FieldLabel(stringResource(R.string.lec_assess_filter_label))
+                        val filterOptions = listOf(
+                            FILTER_ALL to stringResource(R.string.lec_assess_filter_all),
+                            FILTER_WAITING to stringResource(R.string.lec_assess_filter_waiting),
+                            FILTER_GRADED to stringResource(R.string.lec_assess_filter_graded),
+                            FILTER_MISSING to stringResource(R.string.lec_assess_filter_missing),
+                        )
+                        EduDropdown(
+                            value = filterOptions.firstOrNull { it.first == filter }?.second.orEmpty(),
+                            options = filterOptions.map { it.second },
+                            onSelect = { selected ->
+                                filter = filterOptions
+                                    .firstOrNull { it.second == selected }
+                                    ?.first
+                                    ?: FILTER_ALL
+                            },
+                        )
+                        Spacer(Modifier.height(dimen(R.dimen.space_16)))
+                    }
+                }
+                if (rows.isNotEmpty()) {
+                    if (visible.isEmpty()) {
+                        item(contentType = "empty") {
+                            NoticeCard(
+                                text = stringResource(R.string.lec_assess_filter_empty_notice),
+                                tone = TintTone.Neutral,
+                            )
+                        }
+                    } else {
+                        items(visible, key = { it.studentId }) { row ->
                             SubmissionCard(
                                 row = row,
                                 onClick = { row.submissionId?.let(onOpenSubmission) },
@@ -190,11 +188,13 @@ fun LecturerSubmissionsScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(dimen(R.dimen.space_4)))
-                    Text(
-                        text = stringResource(R.string.lec_assess_list_footer),
-                        style = EduTheme.type.bodySmall,
-                    )
+                    item(contentType = "footer") {
+                        Spacer(Modifier.height(dimen(R.dimen.space_4)))
+                        Text(
+                            text = stringResource(R.string.lec_assess_list_footer),
+                            style = EduTheme.type.bodySmall,
+                        )
+                    }
                 }
             }
         }
@@ -206,7 +206,8 @@ private fun SubmissionCard(row: CaseSubmissionSummary, onClick: () -> Unit) {
     val tone = when (row.status) {
         SubmissionStatus.SUDAH_DINILAI -> TintTone.Teal
         SubmissionStatus.MENUNGGU_PENILAIAN -> TintTone.Amber
-        else -> TintTone.Danger
+        SubmissionStatus.BELUM_MENGUMPULKAN -> TintTone.Neutral
+        SubmissionStatus.TIDAK_MENGUMPULKAN -> TintTone.Danger
     }
     val statusText = when (row.status) {
         SubmissionStatus.SUDAH_DINILAI -> {
@@ -221,19 +222,11 @@ private fun SubmissionCard(row: CaseSubmissionSummary, onClick: () -> Unit) {
         SubmissionStatus.MENUNGGU_PENILAIAN ->
             stringResource(R.string.lec_assess_status_waiting)
 
-        SubmissionStatus.TIDAK_MENGUMPULKAN,
-        SubmissionStatus.BELUM_MENGUMPULKAN,
-        -> stringResource(R.string.lec_assess_status_missing)
+        SubmissionStatus.BELUM_MENGUMPULKAN -> stringResource(R.string.home_case_status_pending)
+        SubmissionStatus.TIDAK_MENGUMPULKAN -> stringResource(R.string.lec_assess_status_missing)
     }
-    val meta = when {
-        row.status == SubmissionStatus.SUDAH_DINILAI ->
-            stringResource(R.string.lec_assess_meta_locked)
-
-        row.submittedAt != null -> formatDeadline(row.submittedAt) ?: row.submittedAt.orEmpty()
-        row.status == SubmissionStatus.MENUNGGU_PENILAIAN ->
-            stringResource(R.string.lec_assess_meta_waiting)
-
-        else -> stringResource(R.string.lec_assess_meta_no_submission)
+    val submittedAt = remember(row.submittedAt) {
+        row.submittedAt?.let { formatDeadline(it) ?: it }
     }
 
     ListCard(
@@ -246,7 +239,19 @@ private fun SubmissionCard(row: CaseSubmissionSummary, onClick: () -> Unit) {
         Spacer(Modifier.height(dimen(R.dimen.space_12)))
         TintBar(text = statusText, tone = tone)
         Spacer(Modifier.height(dimen(R.dimen.space_10)))
-        Text(text = meta, style = EduTheme.type.bodySmall)
+        if (submittedAt != null) {
+            Text(
+                text = stringResource(R.string.lec_assess_submitted_at, submittedAt),
+                style = EduTheme.type.bodySmall,
+            )
+        }
+        val note = when {
+            row.status == SubmissionStatus.SUDAH_DINILAI -> R.string.lec_assess_meta_locked
+            submittedAt != null -> null
+            row.status == SubmissionStatus.MENUNGGU_PENILAIAN -> R.string.lec_assess_meta_waiting
+            else -> R.string.lec_assess_meta_no_submission
+        }
+        if (note != null) Text(text = stringResource(note), style = EduTheme.type.bodySmall)
     }
 }
 

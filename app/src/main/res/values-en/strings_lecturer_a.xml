@@ -5,7 +5,10 @@
     <string name="lec_topic_screen_title_delete">Delete topic</string>
     <string name="lec_topic_screen_title_editor">Topic details</string>
     <string name="lec_topic_screen_title_list">Learning topics</string>
-    <string name="lec_topic_count_summary">%1$d published · %2$d drafts</string>
+    <plurals name="lec_topic_count_summary">
+        <item quantity="one">%1$d published · %2$d draft</item>
+        <item quantity="other">%1$d published · %2$d drafts</item>
+    </plurals>
     <string name="lec_topic_create">+ Create topic</string>
     <string name="lec_topic_search_label">Search topics</string>
     <string name="lec_topic_search_placeholder">Search topic titles…</string>
@@ -34,7 +37,6 @@
     <string name="lec_topic_editor_title_placeholder">Example: Database normalization</string>
     <string name="lec_topic_editor_desc_label">Description</string>
     <string name="lec_topic_editor_desc_placeholder">Summarize the topic goal for students</string>
-    <string name="lec_topic_editor_desc_locked">The topic title and description can only be set when the topic is created.</string>
     <string name="lec_topic_editor_order_label">Topic order</string>
     <string name="lec_topic_editor_order_auto">automatic</string>
     <string name="lec_topic_editor_order_auto_helper">New topics are added to the end of the list.</string>
@@ -84,7 +86,10 @@
     <string name="lec_material_notice">Students only see the categories selected in the active session.</string>
     <string name="lec_material_none_case">No case study yet</string>
     <string name="lec_material_none">No materials yet</string>
-    <string name="lec_material_meta_count">%1$d materials • %2$s</string>
+    <plurals name="lec_material_meta_count">
+        <item quantity="one">%1$d material • %2$s</item>
+        <item quantity="other">%1$d materials • %2$s</item>
+    </plurals>
     <string name="lec_material_meta_separator">", "</string>
     <string name="lec_material_meta_join">" • "</string>
     <string name="lec_material_file_meta_kind_ext">%1$s %2$s</string>
@@ -139,10 +144,16 @@
     <string name="lec_case_empty_body">This topic has no case study yet. Enter instructions and set a deadline to create one.</string>
     <string name="lec_case_body">Set the theory explanation, instructions, and submission deadline.</string>
     <string name="lec_case_no_material_notice">No Kinesthetic materials yet. Upload a supporting PDF so students can read it before answering.</string>
-    <string name="lec_case_material_ready_notice">%1$d Kinesthetic materials are ready for students.</string>
+    <plurals name="lec_case_material_ready_notice">
+        <item quantity="one">%1$d Kinesthetic material is ready for students.</item>
+        <item quantity="other">%1$d Kinesthetic materials are ready for students.</item>
+    </plurals>
     <string name="lec_case_link_materials">Manage Kinesthetic materials</string>
     <string name="lec_case_link_submissions">View submissions</string>
-    <string name="lec_case_submission_count">"  •  %1$d submissions"</string>
+    <plurals name="lec_case_submission_count">
+        <item quantity="one">"  •  %1$d submission"</item>
+        <item quantity="other">"  •  %1$d submissions"</item>
+    </plurals>
     <string name="lec_case_theory_label">Theory explanation</string>
     <string name="lec_case_theory_placeholder">Summarize the theory behind the case study</string>
     <string name="lec_case_instructions_label">Case study instructions</string>
@@ -171,7 +182,10 @@
     <string name="lec_hub_empty_action">Reload</string>
     <string name="lec_hub_order">Topic %1$s  /  %2$s</string>
     <string name="lec_hub_status_create_case">Create case study</string>
-    <string name="lec_hub_status_submissions">%1$d submissions</string>
+    <plurals name="lec_hub_status_submissions">
+        <item quantity="one">%1$d submission</item>
+        <item quantity="other">%1$d submissions</item>
+    </plurals>
     <string name="lec_hub_status_no_submissions">No submissions yet</string>
     <string name="lec_hub_status_case_loading">Loading case…</string>
     <string name="lec_hub_status_case_error">Couldn\'t load case</string>
