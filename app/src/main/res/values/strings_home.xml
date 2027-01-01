@@ -47,7 +47,9 @@
     <string name="home_button_create_topic">+ Buat topik baru</string>
     <string name="home_display_admin">Ruang administrasi EduVARK</string>
     <string name="home_hero_eyebrow_admin">Kelas IBD</string>
-    <string name="home_hero_accounts_total">%1$d akun</string>
+    <plurals name="home_hero_accounts_total">
+        <item quantity="other">%1$d akun</item>
+    </plurals>
     <string name="home_stat_active_accounts">Akun aktif</string>
     <string name="home_stat_inactive_accounts">Nonaktif</string>
     <string name="home_button_manage_users">Kelola pengguna</string>
@@ -60,8 +62,6 @@
     <string name="home_case_action_work">Kerjakan studi kasus</string>
     <string name="home_case_deadline">Tenggat: %1$s</string>
     <string name="home_topic_order_label">Topik %1$s</string>
-    <string name="home_topic_meta_kinesthetic">Jawaban teks • Satu kiriman final</string>
-    <string name="home_topic_status_open_case">Buka studi kasus</string>
     <string name="home_topic_status_available">Tersedia • %1$s</string>
     <string name="home_topic_status_unavailable">Belum tersedia</string>
 

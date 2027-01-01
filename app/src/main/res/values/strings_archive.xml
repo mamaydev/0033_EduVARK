@@ -14,7 +14,9 @@
     <string name="lec_archive_reload">Muat ulang</string>
     <string name="lec_archive_notice">Riwayat bersifat baca dan nilai pertama; nilai yang sudah final tidak berubah.</string>
     <string name="lec_archive_archived_at">Diarsipkan %1$s</string>
-    <string name="lec_archive_count">%1$d pengumpulan</string>
+    <plurals name="lec_archive_count">
+        <item quantity="other">%1$d pengumpulan</item>
+    </plurals>
     <string name="lec_archive_open">Buka pengumpulan dan penilaian</string>
 
     <!-- StudentArchiveScreen / entry point -->

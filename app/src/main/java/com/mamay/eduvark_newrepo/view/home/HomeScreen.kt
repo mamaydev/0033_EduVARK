@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
@@ -461,7 +462,7 @@ private fun AdminHome(state: HomeUiState, onOpenAccounts: () -> Unit) {
             label = stringResource(R.string.home_hero_eyebrow_admin),
             labelIcon = EduIcons.Lock,
             icon = EduIcons.People,
-            title = stringResource(R.string.home_hero_accounts_total, summary.total),
+            title = pluralStringResource(R.plurals.home_hero_accounts_total, summary.total, summary.total),
             caption = stringResource(R.string.native_home_accounts),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -47,7 +47,10 @@
     <string name="home_button_create_topic">+ New topic</string>
     <string name="home_display_admin">EduVARK administration</string>
     <string name="home_hero_eyebrow_admin">IBD class</string>
-    <string name="home_hero_accounts_total">%1$d accounts</string>
+    <plurals name="home_hero_accounts_total">
+        <item quantity="one">%1$d account</item>
+        <item quantity="other">%1$d accounts</item>
+    </plurals>
     <string name="home_stat_active_accounts">Active accounts</string>
     <string name="home_stat_inactive_accounts">Inactive</string>
     <string name="home_button_manage_users">Manage users</string>
@@ -60,8 +63,6 @@
     <string name="home_case_action_work">Work on case study</string>
     <string name="home_case_deadline">Deadline: %1$s</string>
     <string name="home_topic_order_label">Topic %1$s</string>
-    <string name="home_topic_meta_kinesthetic">Text answer • One final submission</string>
-    <string name="home_topic_status_open_case">Open case study</string>
     <string name="home_topic_status_available">Available • %1$s</string>
     <string name="home_topic_status_unavailable">Not available</string>
 

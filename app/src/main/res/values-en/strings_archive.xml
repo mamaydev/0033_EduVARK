@@ -14,7 +14,10 @@
     <string name="lec_archive_reload">Reload</string>
     <string name="lec_archive_notice">History is read-only apart from the first grade; final grades never change.</string>
     <string name="lec_archive_archived_at">Archived %1$s</string>
-    <string name="lec_archive_count">%1$d submissions</string>
+    <plurals name="lec_archive_count">
+        <item quantity="one">%1$d submission</item>
+        <item quantity="other">%1$d submissions</item>
+    </plurals>
     <string name="lec_archive_open">Open submissions and grading</string>
 
     <!-- StudentArchiveScreen / entry point -->

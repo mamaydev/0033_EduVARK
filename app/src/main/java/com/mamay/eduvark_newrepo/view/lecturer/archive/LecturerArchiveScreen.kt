@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -119,7 +120,7 @@ private fun ArchiveCard(item: ArchivedCaseSummary, onClick: () -> Unit) {
             style = EduTheme.type.bodySmall,
         )
         StatusPill(
-            text = stringResource(R.string.lec_archive_count, item.submissionCount),
+            text = pluralStringResource(R.plurals.lec_archive_count, item.submissionCount, item.submissionCount),
             tone = if (item.submissionCount > 0) TintTone.Teal else TintTone.Neutral,
         )
         Text(
