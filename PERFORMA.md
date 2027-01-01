@@ -39,6 +39,40 @@ yang teramati kecil dan waktu uji mencakup sinkronisasi Compose. Pengukuran
 ini menunjukkan pengurangan kerja awal. Kelancaran gulir sehari-hari masih
 perlu diuji di build rilis dengan data dan gestur pengguna yang representatif.
 
+### Pemeriksaan gulir dengan gerakan bertahap
+
+Pengukuran lanjutan pada build debug `e3b5e53` menggunakan 500 baris per
+layar. **Pengumpulan memiliki proporsi frame terlambat tertinggi** dalam
+sembilan pengujian terpisah. Dahulukan layar ini saat memeriksa build rilis.
+
+| Layar | Frame mencapai atau melampaui tenggat | Proporsi | Rentang p50 (ms) | Rentang p95 (ms) |
+|---|---:|---:|---:|---:|
+| Penilaian | 56/278 | 20,14% | 15,11–17,10 | 39,63–42,63 |
+| Pengumpulan | 68/266 | 25,56% | 17,92–18,69 | 46,91–51,17 |
+| Analitik, daftar feedback | 58/288 | 20,14% | 15,62–16,89 | 39,63–43,52 |
+
+Setiap layar diuji tiga kali melalui `ActivityScenario`. Posisi tiap layar
+dalam urutan pengujian bergantian. Setiap pengujian memakai satu geseran
+pemanasan lalu tiga geseran terukur dari 78% ke 24% tinggi layar. Penguji
+mengirim gerakan bertahap ke activity uji dengan target 650 ms mengikuti
+jam perangkat. Waktu dari sentuhan awal hingga pelepasan tercatat
+670,12–716,58 ms. Perubahan posisi dan kelengkapan data diperiksa di luar
+interval pengukuran.
+
+`FrameMetrics` mengukur durasi total frame dengan waktu sinkronisasi yang
+dijadwalkan antara sentuhan awal dan pelepasan. Setiap frame dibandingkan
+dengan tenggatnya sendiri. Median tenggat 20 ms. Semua 832 laporan frame
+valid, tanpa kehilangan laporan yang terdeteksi. Rentang p50 dan p95
+menunjukkan hasil terendah dan tertinggi dari tiga pengujian per layar.
+Durasi, penjadwalan dan metode input berbeda dari uji A/B di atas.
+Pisahkan kedua hasil saat menarik kesimpulan.
+
+Untuk memeriksa keterbacaan, empat skenario daftar juga dijalankan pada
+800 × 360 dp dengan teks 130% serta 320 × 570 dp dengan teks 150%.
+Kedelapan tes tambahan lulus, termasuk akses ke baris terakhir, filter,
+status, waktu pengiriman dan nilai 0. Ukuran disimulasikan melalui Compose
+di POCO yang sama.
+
 ### Perilaku yang dipertahankan
 
 - [Antrean Penilaian](app/src/main/java/com/mamay/eduvark_newrepo/view/lecturer/hub/LecturerHubViewModel.kt)
