@@ -1,4 +1,102 @@
-# Performa EduVARK 1.1.0 dan rencana perbaikan
+# Performa EduVARK untuk Android
+
+## Stabilisasi setelah 1.1.0 · 1 Januari 2027
+
+**Tiga daftar dosen kini hanya menyiapkan baris yang dibutuhkan layar.**
+Pada POCO M6 Pro dengan data uji 500 baris, waktu tunggu median untuk
+menampilkan Pengumpulan turun dari 6,75 detik menjadi 0,40 detik. Pengukuran
+memakai dua build debug. APK resmi 1.1.0 tetap sama dengan rilis 29 Desember.
+
+### Daftar dosen pada perangkat fisik
+
+| Layar | Baris awal A → B | Median buka A → B (ms) | Alokasi saat buka A → B (MiB) | Dua guliran A → B (ms) |
+|---|---:|---:|---:|---:|
+| [Penilaian](app/src/main/java/com/mamay/eduvark_newrepo/view/lecturer/hub/LecturerHubScreen.kt) | 500 → 5 | 3.864,83 → 406,45 | 42,83 → 1,53 | 3.408,03 → 1.164,30 |
+| [Pengumpulan](app/src/main/java/com/mamay/eduvark_newrepo/view/lecturer/assessments/LecturerSubmissionsScreen.kt) | 500 → 3 | 6.746,51 → 398,06 | 69,85 → 0,97 | 2.865,54 → 1.104,56 |
+| [Analitik, daftar feedback](app/src/main/java/com/mamay/eduvark_newrepo/view/lecturer/analytics/LecturerAnalyticsScreen.kt) | 500 → 3 | 7.738,68 → 281,89 | 51,84 → 0,96 | 3.400,38 → 944,00 |
+
+Metode pengukuran pada Android 15, 440 dpi, di perangkat yang sama
+
+1. Gunakan kode debug `b99c2e7` (A) dan layar yang dioptimalkan (B).
+   Jalankan paket uji identik dalam urutan A–B–B–A, lalu B–A–A–B.
+   Tiap versi mendapat empat pengukuran per layar. Semua 24 uji selesai.
+2. Berikan 500 topik, mahasiswa tanpa pengiriman atau feedback Visual 0%
+   melalui repositori lokal. Pastikan model tetap memuat 500 ID. Hitung
+   teks baris dalam pohon semantik Compose sebelum dan setelah menggulir.
+3. Ukur sejak pemasangan layar atau ketukan untuk membuka daftar feedback
+   sampai Compose selesai memproses perubahan. Alokasi merupakan selisih
+   penghitung ART `art.gc.bytes-allocated` proses termasuk penguji.
+   Angka tersebut mengukur byte yang dialokasikan selama interval itu.
+   Memori yang masih digunakan sesudahnya perlu diukur terpisah.
+4. Geser dari 78% ke 24% tinggi layar sebanyak dua kali dengan durasi input
+   390 ms per gestur. Pastikan posisi berubah. Waktu mencakup injeksi
+   gestur dan penantian hingga Compose kembali siap.
+
+**Batas hasil.** Pada versi B, `FrameMetrics` masih mencatat 16 dari 24 frame
+melewati tenggat selama gulir Penilaian, 24 dari 24 pada Pengumpulan dan 16
+dari 24 pada Analitik. Pada versi A masing-masing 16 dari 16. Jumlah frame
+yang teramati kecil dan waktu uji mencakup sinkronisasi Compose. Pengukuran
+ini menunjukkan pengurangan kerja awal. Kelancaran gulir sehari-hari masih
+perlu diuji di build rilis dengan data dan gestur pengguna yang representatif.
+
+### Perilaku yang dipertahankan
+
+- [Antrean Penilaian](app/src/main/java/com/mamay/eduvark_newrepo/view/lecturer/hub/LecturerHubViewModel.kt)
+  memakai paling banyak tiga pekerja untuk 20, 100 atau 500 topik. Dulu
+  masing-masing membuat 20, 100 dan 500 tugas. Ketukan memprioritaskan kartu,
+  hasil hanya memperbarui kartu terkait, dan dua ketukan saat menunggu hanya
+  menghasilkan satu tujuan. Kegagalan satu kartu tetap bisa dicoba ulang.
+  [Tes fisik](app/src/androidTest/java/com/mamay/eduvark_newrepo/view/lecturer/hub/LecturerListsInstrumentedTest.kt)
+  juga memeriksa empat status pengumpulan, waktu kirim, nilai 0 dan filter.
+- [Persiapan mahasiswa](app/src/main/java/com/mamay/eduvark_newrepo/domain/usecase/PrepareSessionUseCase.kt)
+  mengikuti dua topik terbit pertama yang dipilih Beranda. Bila keduanya
+  tanpa kasus, dua permintaan ke topik berikutnya kini tidak diperlukan.
+  Persiapan dosen tetap memiliki empat pekerja dan batas 20 detik terpisah
+  dari antrean layar Penilaian.
+- [Materi](app/src/main/java/com/mamay/eduvark_newrepo/view/student/materials/StudentMaterialsViewModel.kt)
+  yang telah diizinkan bisa dibuka sambil menunggu feedback. Jika pembacaan
+  gagal, pengguna harus mencoba membaca kembali sebelum menyimpan. Nilai 0%
+  tetap sah. [Materi dan studi kasus](app/src/main/java/com/mamay/eduvark_newrepo/view/student/materials/StudentMaterialOpen.kt)
+  meminta izin setiap kali pengguna membuka berkas atau tautan. Penolakan
+  akses kelas membatalkan pekerjaan yang tertunda dan mengosongkan tampilan
+  terkait tanpa memaksa pengguna keluar.
+- [Daftar topik](app/src/main/java/com/mamay/eduvark_newrepo/data/repository/TopicRepositoryImpl.kt)
+  menolak halaman tidak lengkap, metadata hilang, perubahan total dan ID
+  ganda. Pengaman 100 halaman × 100 baris kini melaporkan kegagalan bila
+  data melampaui batas. Urutan yang ditolak server memicu pembacaan ulang.
+- [Cache sesi](app/src/main/java/com/mamay/eduvark_newrepo/core/session/SessionDataCache.kt)
+  menyimpan maksimal 32 halaman pencarian Admin yang paling baru dipakai.
+  Kunci permintaan dilepas setelah pemuat dan semua penunggu selesai.
+  [Berkas privat](app/src/main/java/com/mamay/eduvark_newrepo/core/files/AndroidMaterialFileStore.kt)
+  dibersihkan setelah unduhan berhasil dengan target sepuluh berkas selesai
+  dan masa simpan 24 jam. Berkas yang sedang ditulis dikecualikan. Ini batas
+  jumlah berkas, sehingga total byte bergantung pada ukuran materi.
+
+### Bukti regresi dan jaringan
+
+Sebanyak **314 tes unit dan 91 tes perangkat** lulus tanpa ada yang dilewati.
+Build aplikasi debug dan APK penguji berhasil. Lint offline tidak menemukan
+galat. Tersisa 29 peringatan debug
+dan 19 peringatan rilis terkait versi, ikon, bentuk jamak dan sumber daya.
+Perbedaan hasil lint juga dipengaruhi informasi versi yang tersedia offline.
+Tidak ada pembaruan dependensi selama stabilisasi ini.
+
+Satu pengujian tambahan di POCO memakai Express dan PostgreSQL terisolasi
+melalui HTTPS lokal. Klien menjalankan 46 metode Retrofit. Dari 100
+permintaan, empat penolakan 403 dan satu 428 sesuai prasyarat bisnis.
+Tiga peran berhasil logout dan tidak ada sesi aktif tersisa. Penguji
+menggunakan layar Compose dan ViewModel aplikasi, mengatur perpindahan
+layar serta menyimpan sesi di memori. Navigasi diuji terpisah dalam
+[tes tab](app/src/androidTest/java/com/mamay/eduvark_newrepo/view/navigation/RootTabNavigationInstrumentedTest.kt)
+dan [kepemilikan sesi](app/src/androidTest/java/com/mamay/eduvark_newrepo/view/navigation/SessionOwnershipInstrumentedTest.kt).
+
+Pada POCO, tiga pasang GET publik dengan OkHttp dan TLS 1.3 memperoleh
+HTTP 200. Waktu `/api/v1/health` adalah 7.369, 52 dan 65 ms. Waktu
+`/api/v1/health/ready` adalah 179, 176 dan 235 ms. Sampel pertama mencakup
+pembentukan koneksi. Tes ini belum mengukur autentikasi, membuktikan
+penyebab jeda, atau mengidentifikasi commit server yang sedang aktif.
+
+## Catatan rilis 1.1.0 · 29 Desember 2026
 
 29 Desember 2026 · Android 7.0 ke atas · [Catatan versi](CHANGELOG.md) ·
 [Hasil pengukuran API dan data mentah](https://github.com/mamaydev/0033_API_EduVARK/blob/d4c2f7c74687e916f6063550430f724908502c85/docs/PERFORMA.md)
@@ -94,10 +192,10 @@ tahan repositori kasus dengan `CompletableDeferred`, panggil
 `runCurrent()` berikutnya, cocokkan hasil dengan seluruh ID topik.
 Simulasi tambahan ini dijalankan terpisah dari 267 tes unit standar.
 
-## Prioritas perbaikan berikutnya
+## Prioritas yang dicatat pada 29 Desember
 
-Pekerjaan berikut merupakan usulan untuk iterasi berikutnya. Kriteria uji
-menjaga urutan navigasi, hak akses, dan perilaku yang sudah digunakan.
+Daftar ini mendasari pengujian 1 Januari di atas. Angka dan risiko berikut
+menggambarkan versi 1.1.0 saat dirilis.
 
 | Urutan | Tindakan | Cara memeriksa hasil |
 |---|---|---|
@@ -135,8 +233,9 @@ Data gabungan tidak mengidentifikasi layar, urutan interaksi, atau penyebab
 tunggal. Gunakan rekaman per layar untuk memeriksa daftar Penilaian dan
 analitik terlebih dahulu.
 
-Angka tersebut berasal dari build debug. Kecepatan APK resmi 1.1.0,
-login langsung, dan pembaruan fisik dari 1.0.0 belum diuji.
+Angka tersebut berasal dari build debug. Pada 29 Desember, saat audit
+ditutup, sesi uji belum mencakup peluncuran APK resmi 1.1.0, login langsung
+atau pemeriksaan perangkat sesudah pembaruan dari 1.0.0.
 
 Untuk membandingkan rilis, gunakan perangkat, data, jaringan, dan kondisi
 suhu yang sama. Lakukan sedikitnya 20 peluncuran dingin per versi sebagai
